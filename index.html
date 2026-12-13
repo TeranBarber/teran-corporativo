@@ -226,35 +226,7 @@
       <button type="button" class="carousel-nav prev" id="btn-prev-fotos" aria-label="Fotos anteriores">‹</button>
 
       <div class="photo-carousel" id="carrossel-fotos">
-        <article class="photo-card">
-          <img src="img/foto1.jpg" alt="Atendimento corporativo Teran Barber Studio" loading="lazy" />
-          <span class="photo-caption">@teranbarberstudio</span>
-        </article>
-
-        <article class="photo-card">
-          <img src="img/foto2.jpg" alt="Corte na empresa em Jacarepaguá" loading="lazy" />
-          <span class="photo-caption">@jacarepagua.rj</span>
-        </article>
-
-        <article class="photo-card">
-          <img src="img/foto3.jpg" alt="Atendimento na Freguesia e Pechincha" loading="lazy" />
-          <span class="photo-caption">@freguesia.pechincha</span>
-        </article>
-
-        <article class="photo-card">
-          <img src="img/foto4.jpg" alt="Corte e barba corporativo na Taquara" loading="lazy" />
-          <span class="photo-caption">@taquara.rj</span>
-        </article>
-
-        <article class="photo-card">
-          <img src="img/foto5.jpg" alt="Barbeiro no local na Barra da Tijuca" loading="lazy" />
-          <span class="photo-caption">@barradatijuca.rj</span>
-        </article>
-
-        <article class="photo-card">
-          <img src="img/foto6.jpg" alt="Resultado alinhado para a equipe" loading="lazy" />
-          <span class="photo-caption">@teran.corporativo</span>
-        </article>
+        <!-- Preenchido dinamicamente pelas fotos enviadas no admin.html -->
       </div>
 
       <button type="button" class="carousel-nav next" id="btn-next-fotos" aria-label="Próximas fotos">›</button>
@@ -300,6 +272,7 @@
   <script src="js/empresa.js"></script>
   <script>
     (async function carregarFotosVitrinePublica() {
+      const secaoGaleria = document.getElementById("galeria-atendimentos");
       const carrossel = document.getElementById("carrossel-fotos");
       if (!carrossel || typeof supabaseClient === "undefined") return;
 
@@ -309,7 +282,10 @@
         .order("ordem", { ascending: true })
         .order("criado_em", { ascending: false });
 
-      if (error || !data || data.length === 0) return;
+      if (error || !data || data.length === 0) {
+        if (secaoGaleria) secaoGaleria.style.display = "none";
+        return;
+      }
 
       carrossel.innerHTML = data
         .map((foto) => {
