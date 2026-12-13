@@ -76,7 +76,7 @@ function atualizarResumoAgendamento() {
   const total = (unit * qtd).toFixed(2).replace(".", ",");
   const unitFormatado = unit.toFixed(2).replace(".", ",");
   const obs = tipo === "estreia"
-    ? "1 uso por CNPJ."
+    ? "Chance única: 1 uso por CNPJ."
     : `Calculado para ${qtd} atendimentos na data.`;
 
   resumoEl.innerHTML = `
@@ -117,31 +117,60 @@ btnVerificarPreco.addEventListener("click", async () => {
   btnVerificarPreco.disabled = true;
   btnVerificarPreco.textContent = "Validando CNPJ...";
 
-  const { data, error } = await supabaseClient.rpc("validar_agendamento_por_cnpj", {
-    p_cnpj: cnpjLimpo
-  });
+  const { data: empresa, error: errEmp } = await supabaseClient
+    .from("empresas_parceiras")
+    .select("id, nome_empresa, endereco, cnpj, status, usou_plano_estreia, visitas_realizadas, datas_agendadas_limite, pacote_encerrado")
+    .eq("cnpj", cnpjLimpo)
+    .maybeSingle();
 
-  if (error || !data || !data.valido) {
+  let empresaInfo = empresa;
+
+  // Fallback caso o CNPJ esteja salvo formatado (XX.XXX.XXX/XXXX-XX) no banco
+  if (!empresaInfo && !errEmp) {
+    const { data: empresaFmt } = await supabaseClient
+      .from("empresas_parceiras")
+      .select("id, nome_empresa, endereco, cnpj, status, usou_plano_estreia, visitas_realizadas, datas_agendadas_limite, pacote_encerrado")
+      .eq("cnpj", cnpj)
+      .maybeSingle();
+    empresaInfo = empresaFmt;
+  }
+
+  if (errEmp || !empresaInfo) {
     btnVerificarPreco.disabled = false;
     btnVerificarPreco.textContent = "Agendar Serviço";
-    msgAgendamento.textContent = data?.mensagem || "Erro ao validar CNPJ.";
+    msgAgendamento.textContent = "CNPJ não encontrado no cadastro corporativo. Faça o cadastro da empresa primeiro.";
+    msgAgendamento.className = "feedback-msg error";
+    msgAgendamento.classList.remove("hidden");
+    return;
+  }
+
+  if (empresaInfo.status && empresaInfo.status !== "ativa") {
+    btnVerificarPreco.disabled = false;
+    btnVerificarPreco.textContent = "Agendar Serviço";
+    msgAgendamento.textContent = "Esta empresa ainda não está ativa no painel. Aguarde a aprovação ou fale conosco no WhatsApp.";
     msgAgendamento.className = "feedback-msg error";
     msgAgendamento.classList.remove("hidden");
     return;
   }
 
   const opt = selectPlano.options[selectPlano.selectedIndex];
-  const tipoPlanoAg = opt.getAttribute("data-tipo");
+  const tipoPlanoAg = (opt.getAttribute("data-tipo") || "").toLowerCase();
+  const isEstreiaSelecionado = tipoPlanoAg === "estreia" || /estreia/i.test(opt.value || "");
 
-  if (tipoPlanoAg === "estreia") {
-    const { data: usoEstreia } = await supabaseClient.rpc("verificar_uso_plano_estreia", {
-      p_cnpj: cnpjLimpo
-    });
+  if (isEstreiaSelecionado) {
+    let jaUsouEstreia = Boolean(empresaInfo.usou_plano_estreia);
 
-    if (usoEstreia?.ja_usou_estreia) {
+    if (!jaUsouEstreia) {
+      const { data: usoEstreia } = await supabaseClient.rpc("verificar_uso_plano_estreia", {
+        p_cnpj: cnpjLimpo
+      });
+      jaUsouEstreia = Boolean(usoEstreia?.ja_usou_estreia);
+    }
+
+    if (jaUsouEstreia) {
       btnVerificarPreco.disabled = false;
       btnVerificarPreco.textContent = "Agendar Serviço";
-      msgAgendamento.textContent = "Este CNPJ já utilizou o Plano Estreia. Selecione o Plano Essencial (R$ 30 corte ou R$ 45 corte e barba por pessoa).";
+      msgAgendamento.textContent = "O Plano Estreia é de chance única por CNPJ e já foi utilizado. Selecione outro plano (ex.: Plano Essencial) para continuar agendando.";
       msgAgendamento.className = "feedback-msg error";
       msgAgendamento.classList.remove("hidden");
       return;
@@ -152,20 +181,26 @@ btnVerificarPreco.addEventListener("click", async () => {
   btnVerificarPreco.textContent = "Agendar Serviço";
   atualizarResumoAgendamento();
 
+  const limiteVisitas = empresaInfo.datas_agendadas_limite || 3;
+  const cicloAnteriorEncerrado =
+    Boolean(empresaInfo.pacote_encerrado) || (empresaInfo.visitas_realizadas || 0) >= limiteVisitas;
+
+  // Se o ciclo anterior foi encerrado e agora está agendando outro plano, recomeça a contagem em 1
+  const visitaAtual = cicloAnteriorEncerrado ? 1 : (empresaInfo.visitas_realizadas || 0) + 1;
+
   const valorUnitario = parseFloat(opt.getAttribute("data-unit")) || 30;
   const valorEstimadoData = valorUnitario * qtd;
-  const visitaAtual = (data.visitas_realizadas || 0) + 1;
-  const limiteVisitas = data.datas_limite || 3;
 
   dadosAgendamentoValidado = {
-    empresa_id: data.empresa_id,
-    nome_empresa: data.nome_empresa,
-    endereco: data.endereco,
+    empresa_id: empresaInfo.id,
+    nome_empresa: empresaInfo.nome_empresa,
+    endereco: empresaInfo.endereco || "Endereço a confirmar",
     cnpj: cnpj,
     qtd_funcionarios: qtd,
     responsavel: responsavel,
     whatsapp: whatsapp,
     plano: opt.value,
+    is_estreia: isEstreiaSelecionado,
     valor_unitario: valorUnitario,
     valor_final: valorEstimadoData,
     numero_visita: visitaAtual,
@@ -180,7 +215,7 @@ btnVerificarPreco.addEventListener("click", async () => {
   badgeRegra.style.background = "#059669";
 
   valorCalculadoEl.textContent = `R$ ${valorEstimadoData.toFixed(2).replace(".", ",")}`;
-  detalheEmpresaEl.innerHTML = `Empresa: <strong>${data.nome_empresa}</strong> (${qtd} × R$ ${valorUnitario.toFixed(2).replace(".", ",")}) • Fechamento ao final das ${limiteVisitas} datas<br>📍 Local: ${data.endereco}`;
+  detalheEmpresaEl.innerHTML = `Empresa: <strong>${empresaInfo.nome_empresa}</strong> (${qtd} × R$ ${valorUnitario.toFixed(2).replace(".", ",")}) • Fechamento ao final das ${limiteVisitas} datas<br>📍 Local: ${empresaInfo.endereco || "Endereço a confirmar"}`;
 
   boxPreco.classList.remove("hidden");
   btnConfirmarAgendamento.classList.remove("hidden");
@@ -239,12 +274,19 @@ document.getElementById("form-agendamento").addEventListener("submit", async (e)
   const novaContagem = dadosAgendamentoValidado.numero_visita;
   const encerrado = novaContagem >= dadosAgendamentoValidado.limite_visitas;
 
+  const updateEmpresaPayload = {
+    visitas_realizadas: novaContagem,
+    pacote_encerrado: encerrado
+  };
+
+  if (dadosAgendamentoValidado.is_estreia) {
+    updateEmpresaPayload.usou_plano_estreia = true;
+    updateEmpresaPayload.data_uso_estreia = new Date().toISOString();
+  }
+
   await supabaseClient
     .from("empresas_parceiras")
-    .update({
-      visitas_realizadas: novaContagem,
-      pacote_encerrado: encerrado
-    })
+    .update(updateEmpresaPayload)
     .eq("id", dadosAgendamentoValidado.empresa_id);
 
   btnConfirmarAgendamento.disabled = false;
