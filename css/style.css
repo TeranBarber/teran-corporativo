@@ -856,3 +856,79 @@ input[type="password"] {
     display: none;
   }
 }
+
+/* ==========================================
+   SEÇÃO MANIFESTO / PILARES (01, 02, 03)
+   ========================================== */
+.manifesto-section {
+  background-color: #1f1712;
+  color: #ffffff;
+  padding: 80px 0;
+}
+
+.manifesto-title {
+  font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  margin: 0 0 64px 0;
+  color: #ffffff;
+}
+
+.manifesto-title strong {
+  font-weight: 800;
+}
+
+.manifesto-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 40px;
+}
+
+.manifesto-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.manifesto-num {
+  font-size: clamp(2.8rem, 4.5vw, 3.8rem);
+  font-weight: 400;
+  line-height: 1;
+  color: #ffffff;
+  margin-bottom: 20px;
+}
+
+.manifesto-line {
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.45);
+  margin: 0 0 18px 0;
+  width: 100%;
+}
+
+.manifesto-text {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #ffffff;
+  margin: 0;
+}
+
+.manifesto-upper {
+  text-transform: uppercase;
+}
+
+@media (max-width: 768px) {
+  .manifesto-section {
+    padding: 56px 0;
+  }
+
+  .manifesto-title {
+    margin-bottom: 40px;
+  }
+
+  .manifesto-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
