@@ -478,3 +478,47 @@ formEmpresa.addEventListener("submit", async (e) => {
   sincronizarBloqueioEstreiaNaSelect();
   atualizarEstimativaPlano();
 });
+
+// Carrossel de Fotos: arrastar com o mouse e navegação por setas
+const carrosselFotos = document.getElementById("carrossel-fotos");
+const btnPrevFotos = document.getElementById("btn-prev-fotos");
+const btnNextFotos = document.getElementById("btn-next-fotos");
+
+if (carrosselFotos) {
+  let isDown = false;
+  let startX = 0;
+  let scrollLeft = 0;
+
+  carrosselFotos.addEventListener("mousedown", (e) => {
+    isDown = true;
+    carrosselFotos.classList.add("dragging");
+    startX = e.pageX - carrosselFotos.offsetLeft;
+    scrollLeft = carrosselFotos.scrollLeft;
+  });
+
+  carrosselFotos.addEventListener("mouseleave", () => {
+    isDown = false;
+    carrosselFotos.classList.remove("dragging");
+  });
+
+  carrosselFotos.addEventListener("mouseup", () => {
+    isDown = false;
+    carrosselFotos.classList.remove("dragging");
+  });
+
+  carrosselFotos.addEventListener("mousemove", (e) => {
+    if (!isDown) return;
+    e.preventDefault();
+    const x = e.pageX - carrosselFotos.offsetLeft;
+    const walk = (x - startX) * 1.6;
+    carrosselFotos.scrollLeft = scrollLeft - walk;
+  });
+
+  btnPrevFotos?.addEventListener("click", () => {
+    carrosselFotos.scrollBy({ left: -280, behavior: "smooth" });
+  });
+
+  btnNextFotos?.addEventListener("click", () => {
+    carrosselFotos.scrollBy({ left: 280, behavior: "smooth" });
+  });
+}

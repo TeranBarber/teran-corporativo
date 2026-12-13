@@ -30,6 +30,12 @@
     .btn-block { background: var(--bg-input); color: var(--navy); border: 1px solid var(--border); }
     .btn-block:hover { border-color: var(--navy); }
     .plan-admin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+    .fotos-admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 14px; margin-top: 20px; }
+    .foto-admin-item { border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+    .foto-admin-item img { width: 100%; height: 170px; object-fit: cover; border-radius: 8px; background: #f1f5f9; }
+    .equipe-details { margin-top: 8px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; }
+    .equipe-details summary { cursor: pointer; font-weight: 700; color: var(--navy); }
+    .equipe-lista-ul { margin: 8px 0 0; padding-left: 16px; color: #334155; line-height: 1.55; }
     @media (max-width: 768px) { .stats-grid, .plan-admin-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -72,7 +78,7 @@
       <div class="admin-header">
         <div>
           <h1 style="color: var(--navy);">Gestão Corporativa</h1>
-          <p style="color: var(--text-muted); font-size: 0.9rem;">Aprove CNPJs, acompanhe o plano utilizado por cada empresa e crie ou edite planos.</p>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Aprove CNPJs, acompanhe os funcionários inscritos pelo link da equipe, edite planos e envie fotos.</p>
         </div>
         <button id="btn-refresh" class="btn-outline-sm" style="cursor: pointer;">↻ Atualizar Dados</button>
       </div>
@@ -95,7 +101,7 @@
 
       <!-- TABELA DE EMPRESAS -->
       <div class="table-box">
-        <div class="table-title"><strong>Empresas Cadastradas e Plano Utilizado</strong></div>
+        <div class="table-title"><strong>Empresas Cadastradas, Equipe Inscrita e Plano Utilizado</strong></div>
         <table>
           <thead>
             <tr>
@@ -110,6 +116,56 @@
           </thead>
           <tbody id="tbody-empresas"></tbody>
         </table>
+      </div>
+
+      <!-- TABELA DE AGENDAMENTOS -->
+      <div class="table-box">
+        <div class="table-title"><strong>Datas Agendadas na Empresa e Lista da Equipe</strong></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Data/Hora</th>
+              <th>Empresa e Endereço</th>
+              <th>Responsável e Inscritos</th>
+              <th>Plano / Serviço</th>
+              <th>Etapa</th>
+              <th>Total (Inscritos / Est.)</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-agendamentos"></tbody>
+        </table>
+      </div>
+
+      <!-- FOTOS DA VITRINE / CARROSSEL (UPLOAD DE QUALQUER DISPOSITIVO) -->
+      <div class="table-box" style="padding: 20px;">
+        <h3 style="margin-bottom: 4px; color: var(--navy);">Fotos da Vitrine / Carrossel (Upload de Qualquer Dispositivo)</h3>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 16px;">
+          Envie fotos direto do celular ou computador. Elas aparecem imediatamente no carrossel da página inicial.
+        </p>
+
+        <form id="form-upload-foto" style="background: #f8fafc; border: 1px solid var(--border); padding: 16px; border-radius: 12px;">
+          <div class="plan-admin-grid">
+            <div>
+              <label for="input-foto-arquivo">Selecionar Foto (até 5 MB) *</label>
+              <input type="file" id="input-foto-arquivo" accept="image/jpeg,image/png,image/webp,image/*" required />
+            </div>
+            <div>
+              <label for="input-foto-legenda">Legenda / @ do Perfil *</label>
+              <input type="text" id="input-foto-legenda" placeholder="Ex: @jacarepagua.rj" value="@teranbarberstudio" required />
+            </div>
+            <div>
+              <label for="input-foto-ordem">Ordem de Exibição</label>
+              <input type="number" id="input-foto-ordem" value="1" min="0" />
+            </div>
+          </div>
+
+          <button type="submit" id="btn-enviar-foto" class="btn-sm btn-approve" style="padding: 11px 18px;">
+            + Enviar Foto para o Site
+          </button>
+          <p id="msg-upload-foto" style="font-size: 0.86rem; font-weight: 600; margin-top: 10px;"></p>
+        </form>
+
+        <div id="lista-fotos-admin" class="fotos-admin-grid"></div>
       </div>
 
       <!-- GERENCIAR E CRIAR / EDITAR PLANOS -->
@@ -184,24 +240,6 @@
         </table>
       </div>
 
-      <!-- TABELA DE AGENDAMENTOS -->
-      <div class="table-box">
-        <div class="table-title"><strong>Datas Agendadas na Empresa</strong></div>
-        <table>
-          <thead>
-            <tr>
-              <th>Data/Hora</th>
-              <th>Empresa e Endereço</th>
-              <th>Responsável e Qtd.</th>
-              <th>Plano / Serviço</th>
-              <th>Etapa</th>
-              <th>Estimativa</th>
-            </tr>
-          </thead>
-          <tbody id="tbody-agendamentos"></tbody>
-        </table>
-      </div>
-
       <!-- CONFIGURAÇÃO DE FUNCIONAMENTO (1 EM 1 HORA) -->
       <div class="table-box" style="padding: 20px;">
         <h3 style="margin-bottom: 6px; color: var(--navy);">Horário de Funcionamento</h3>
@@ -233,6 +271,22 @@
     const dashboardSection = document.getElementById("dashboard-section");
     const btnLogout = document.getElementById("btn-logout");
     let listaPlanosAdmin = [];
+    let todasInscricoes = [];
+
+    function escaparHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatarZap(num) {
+      const d = String(num || "").replace(/\D/g, "");
+      if (d.length === 11) return d.replace(/^(\d{2})(\d{5})(\d{4})$/, "($1) $2-$3");
+      if (d.length === 10) return d.replace(/^(\d{2})(\d{4})(\d{4})$/, "($1) $2-$3");
+      return num || "-";
+    }
 
     async function checkAuth() {
       const { data: { session } } = await supabaseClient.auth.getSession();
@@ -272,26 +326,50 @@
     document.getElementById("btn-refresh").addEventListener("click", carregarDados);
 
     async function carregarDados() {
-      const { data: empresas } = await supabaseClient
-        .from("empresas_parceiras")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const [
+        { data: empresas },
+        { data: agendamentos },
+        { data: planos },
+        { data: inscricoes }
+      ] = await Promise.all([
+        supabaseClient.from("empresas_parceiras").select("*").order("created_at", { ascending: false }),
+        supabaseClient.from("agendamentos_corporativos").select("*, empresas_parceiras(nome_empresa, cnpj, endereco)").order("data_horario", { ascending: false }).limit(30),
+        supabaseClient.from("planos_corporativos").select("*").order("ordem", { ascending: true }),
+        supabaseClient.from("inscricoes_funcionarios").select("*").order("criado_em", { ascending: true })
+      ]);
 
-      const { data: agendamentos } = await supabaseClient
-        .from("agendamentos_corporativos")
-        .select("*, empresas_parceiras(nome_empresa, cnpj, endereco)")
-        .order("data_horario", { ascending: false })
-        .limit(30);
-
-      const { data: planos } = await supabaseClient
-        .from("planos_corporativos")
-        .select("*")
-        .order("ordem", { ascending: true });
+      todasInscricoes = inscricoes || [];
 
       renderEmpresas(empresas || []);
-      renderPlanosAdmin(planos || []);
       renderAgendamentos(agendamentos || []);
+      renderPlanosAdmin(planos || []);
+      carregarFotosAdmin();
       carregarHorariosAdmin();
+    }
+
+    function montarHtmlListaInscritos(listaIns, totalReservado) {
+      if (!listaIns || listaIns.length === 0) {
+        return `<small style="color:var(--text-muted); display:block; margin-top:4px;">Nenhum funcionário inscrito pelo link ainda.</small>`;
+      }
+
+      const somaValor = listaIns.reduce((acc, item) => acc + (Number(item.valor_servico) || 0), 0);
+      const itensLi = listaIns
+        .map((ins) => {
+          const vFmt = Number(ins.valor_servico || 0).toFixed(2).replace(".", ",");
+          return `<li><strong>${escaparHtml(ins.nome_funcionario)}</strong> (${formatarZap(ins.whatsapp_funcionario)}) — ${escaparHtml(ins.servico_escolhido)} <strong>[R$ ${vFmt}]</strong></li>`;
+        })
+        .join("");
+
+      const tituloResumo = totalReservado
+        ? `👥 ${listaIns.length}/${totalReservado} inscritos pelo link (R$ ${somaValor.toFixed(2).replace(".", ",")})`
+        : `👥 ${listaIns.length} inscritos pelo link (R$ ${somaValor.toFixed(2).replace(".", ",")})`;
+
+      return `
+        <details class="equipe-details">
+          <summary>${tituloResumo}</summary>
+          <ul class="equipe-lista-ul">${itensLi}</ul>
+        </details>
+      `;
     }
 
     function renderEmpresas(lista) {
@@ -306,9 +384,14 @@
         const limiteVisitas = emp.datas_agendadas_limite || 3;
         const encerrado = emp.pacote_encerrado || visitasFeitas >= limiteVisitas;
 
+        const inscritosEmpresa = todasInscricoes.filter((i) => i.empresa_id === emp.id);
+        const totalInscritosValor = inscritosEmpresa.reduce((acc, i) => acc + (Number(i.valor_servico) || 0), 0);
+
         const cortes30 = emp.qtd_cortes_30 || 0;
         const combos45 = emp.qtd_corte_barba_45 || 0;
-        const totalCalculado = (cortes30 * 30 + combos45 * 45).toFixed(2).replace(".", ",");
+        const totalFechadoManual = cortes30 * 30 + combos45 * 45;
+        const totalExibido = totalFechadoManual > 0 ? totalFechadoManual : totalInscritosValor;
+        const totalCalculado = totalExibido.toFixed(2).replace(".", ",");
 
         const planoTexto = emp.plano_escolhido || (emp.usou_plano_estreia ? "Plano Estreia" : "Plano Essencial");
         const flagEstreia = emp.usou_plano_estreia
@@ -323,24 +406,28 @@
           ? `<span class="status-pill status-inativa">Encerrado (${visitasFeitas}/${limiteVisitas})</span>`
           : `<span class="status-pill status-pendente">Em andamento (${visitasFeitas}/${limiteVisitas})</span>`;
 
+        const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
+        const linkEquipeEmp = `${baseUrl}equipe.html?empresa=${emp.id}`;
+
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td>
-            <strong>${emp.nome_empresa}</strong><br>
-            <small style="color:var(--text-muted)">CNPJ: ${emp.cnpj || "Não inf."}</small><br>
-            <small style="color:var(--gold); font-weight:600;">📍 ${emp.endereco || "Endereço não inf."}</small>
+            <strong>${escaparHtml(emp.nome_empresa)}</strong><br>
+            <small style="color:var(--text-muted)">CNPJ: ${escaparHtml(emp.cnpj || "Não inf.")}</small><br>
+            <small style="color:var(--gold); font-weight:600;">📍 ${escaparHtml(emp.endereco || "Endereço não inf.")}</small>
             ${dataPref}
+            ${montarHtmlListaInscritos(inscritosEmpresa, emp.qtd_funcionarios)}
           </td>
           <td>
-            <span class="plano-pill">${planoTexto}</span><br>
+            <span class="plano-pill">${escaparHtml(planoTexto)}</span><br>
             ${flagEstreia}
           </td>
           <td>
-            <strong>${emp.qtd_funcionarios} colab.</strong><br>
+            <strong>${emp.qtd_funcionarios} vagas</strong><br>
             <small style="color:var(--text-muted)">${cortes30}× Corte • ${combos45}× C+B</small><br>
             <strong style="color:var(--navy);">Total: R$ ${totalCalculado}</strong>
           </td>
-          <td>${emp.nome_responsavel}<br><small style="color:var(--text-muted)">${emp.contato_whatsapp}</small></td>
+          <td>${escaparHtml(emp.nome_responsavel)}<br><small style="color:var(--text-muted)">${escaparHtml(emp.contato_whatsapp)}</small></td>
           <td>
             ${badgePacote}<br>
             <button class="btn-sm btn-block" style="margin-top:6px; font-size:0.72rem;" onclick="registrarFechamentoPacote('${emp.id}', '${emp.nome_empresa.replace(/'/g, "\\'")}', ${cortes30}, ${combos45})">
@@ -348,8 +435,9 @@
             </button>
           </td>
           <td><span class="status-pill status-${emp.status}">${emp.status}</span></td>
-          <td>
+          <td style="display:flex; flex-direction:column; gap:6px;">
             <button class="btn-sm btn-approve" onclick="ativarEmpresa('${emp.id}', '${emp.contato_whatsapp}', '${emp.nome_empresa.replace(/'/g, "\\'")}', '${emp.cnpj || ""}', '${planoTexto.replace(/'/g, "\\'")}')">Ativar</button>
+            <button class="btn-sm btn-block" onclick="navigator.clipboard.writeText('${linkEquipeEmp}'); this.textContent='Link Copiado!';">Copiar Link Equipe</button>
             <button class="btn-sm btn-block" onclick="desativarEmpresa('${emp.id}')">Pausar</button>
           </td>
         `;
@@ -357,6 +445,190 @@
       });
     }
 
+    function renderAgendamentos(lista) {
+      const tbody = document.getElementById("tbody-agendamentos");
+      tbody.innerHTML = "";
+      document.getElementById("stat-agendamentos").textContent = lista.length;
+
+      const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
+
+      lista.forEach((ag) => {
+        const dataFmt = new Date(ag.data_horario).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+        const etapaLabel = ag.numero_visita ? `Data ${ag.numero_visita}/3` : "Visita";
+
+        const inscritosVisita = todasInscricoes.filter((i) => i.agendamento_id === ag.id);
+        const somaInscritos = inscritosVisita.reduce((acc, i) => acc + (Number(i.valor_servico) || 0), 0);
+        const valorExibir = inscritosVisita.length > 0 ? somaInscritos : Number(ag.valor_final || 0);
+        const tagValor = inscritosVisita.length > 0 ? "real inscritos" : "estimado";
+        const linkVisita = `${baseUrl}equipe.html?empresa=${ag.empresa_id}&visita=${ag.id}`;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${dataFmt}</td>
+          <td>
+            <strong>${escaparHtml(ag.empresas_parceiras?.nome_empresa || "-")}</strong><br>
+            <small style="color:var(--text-muted)">CNPJ: ${escaparHtml(ag.empresas_parceiras?.cnpj || "-")}</small><br>
+            <small style="color:var(--gold); font-weight:600;">📍 ${escaparHtml(ag.empresas_parceiras?.endereco || "")}</small>
+            ${montarHtmlListaInscritos(inscritosVisita, ag.qtd_funcionarios)}
+          </td>
+          <td>
+            <strong>${escaparHtml(ag.funcionario_nome)}</strong> (${ag.qtd_funcionarios || 5} vagas)<br>
+            <small style="color:var(--text-muted)">${escaparHtml(ag.funcionario_whatsapp)}</small><br>
+            <button type="button" class="btn-sm btn-block" style="margin-top:6px; font-size:0.72rem;" onclick="navigator.clipboard.writeText('${linkVisita}'); this.textContent='Link Copiado!';">
+              Copiar Link desta Visita
+            </button>
+          </td>
+          <td>${escaparHtml(ag.plano_selecionado || ag.servico)}</td>
+          <td><span class="status-pill status-ativa">${etapaLabel}</span></td>
+          <td>
+            <strong>R$ ${valorExibir.toFixed(2).replace(".", ",")}</strong><br>
+            <small style="color:var(--text-muted);">(${tagValor})</small>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // =========================================================
+    // GERENCIAMENTO DE FOTOS DA VITRINE (SUPABASE STORAGE)
+    // =========================================================
+    async function carregarFotosAdmin() {
+      const listaAdmin = document.getElementById("lista-fotos-admin");
+      if (!listaAdmin) return;
+      listaAdmin.innerHTML = `<p style="color:#64748b;font-size:0.85rem;">Carregando fotos...</p>`;
+
+      const { data, error } = await supabaseClient
+        .from("fotos_vitrine")
+        .select("*")
+        .order("ordem", { ascending: true })
+        .order("criado_em", { ascending: false });
+
+      if (error) {
+        listaAdmin.innerHTML = `<p style="color:#dc2626;font-size:0.85rem;">Erro ao carregar fotos (verifique se executou o SQL da tabela fotos_vitrine).</p>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        listaAdmin.innerHTML = `<p style="color:#64748b;font-size:0.85rem;">Nenhuma foto enviada ainda. Use o formulário acima para adicionar.</p>`;
+        return;
+      }
+
+      listaAdmin.innerHTML = data
+        .map((f) => `
+          <div class="foto-admin-item">
+            <img src="${f.imagem_url}" alt="${escaparHtml(f.legenda)}" />
+            <div style="font-size: 0.82rem; font-weight: 700; color: var(--navy); word-break: break-word;">${escaparHtml(f.legenda)}</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">Ordem: ${f.ordem}</div>
+            <button
+              type="button"
+              data-id="${f.id}"
+              data-path="${escaparHtml(f.storage_path)}"
+              class="btn-sm btn-block btn-excluir-foto"
+              style="color: #dc2626;"
+            >
+              Excluir Foto
+            </button>
+          </div>
+        `)
+        .join("");
+
+      listaAdmin.querySelectorAll(".btn-excluir-foto").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Deseja remover esta foto do carrossel?")) return;
+          const idFoto = btn.getAttribute("data-id");
+          const pathStorage = btn.getAttribute("data-path");
+
+          btn.disabled = true;
+          btn.textContent = "Excluindo...";
+
+          if (pathStorage) {
+            await supabaseClient.storage.from("vitrine-fotos").remove([pathStorage]);
+          }
+          await supabaseClient.from("fotos_vitrine").delete().eq("id", idFoto);
+          await carregarFotosAdmin();
+        });
+      });
+    }
+
+    document.getElementById("form-upload-foto")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const inputArquivo = document.getElementById("input-foto-arquivo");
+      const inputLegenda = document.getElementById("input-foto-legenda");
+      const inputOrdem = document.getElementById("input-foto-ordem");
+      const btnEnviar = document.getElementById("btn-enviar-foto");
+      const msgFoto = document.getElementById("msg-upload-foto");
+
+      msgFoto.textContent = "";
+      const arquivo = inputArquivo?.files?.[0];
+      if (!arquivo) {
+        msgFoto.style.color = "#dc2626";
+        msgFoto.textContent = "Selecione uma imagem antes de enviar.";
+        return;
+      }
+
+      if (arquivo.size > 5 * 1024 * 1024) {
+        msgFoto.style.color = "#dc2626";
+        msgFoto.textContent = "Escolha uma imagem de até 5 MB.";
+        return;
+      }
+
+      btnEnviar.disabled = true;
+      btnEnviar.textContent = "Enviando foto...";
+
+      const ext = (arquivo.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const nomeUnico = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const caminhoStorage = `carrossel/${nomeUnico}`;
+
+      const { error: uploadErr } = await supabaseClient.storage
+        .from("vitrine-fotos")
+        .upload(caminhoStorage, arquivo, { cacheControl: "3600", upsert: false });
+
+      if (uploadErr) {
+        btnEnviar.disabled = false;
+        btnEnviar.textContent = "+ Enviar Foto para o Site";
+        msgFoto.style.color = "#dc2626";
+        msgFoto.textContent = "Erro no upload: " + uploadErr.message;
+        return;
+      }
+
+      const { data: publicUrlData } = supabaseClient.storage
+        .from("vitrine-fotos")
+        .getPublicUrl(caminhoStorage);
+
+      const urlPublica = publicUrlData?.publicUrl;
+      const legenda = (inputLegenda?.value || "@teranbarberstudio").trim();
+      const ordem = parseInt(inputOrdem?.value, 10) || 1;
+
+      const { error: dbErr } = await supabaseClient.from("fotos_vitrine").insert([
+        {
+          imagem_url: urlPublica,
+          storage_path: caminhoStorage,
+          legenda,
+          alt_texto: `Atendimento ${legenda} - Teran Corporativo`,
+          ordem
+        }
+      ]);
+
+      btnEnviar.disabled = false;
+      btnEnviar.textContent = "+ Enviar Foto para o Site";
+
+      if (dbErr) {
+        msgFoto.style.color = "#dc2626";
+        msgFoto.textContent = "Erro ao salvar registro da foto: " + dbErr.message;
+        return;
+      }
+
+      document.getElementById("form-upload-foto").reset();
+      inputLegenda.value = "@teranbarberstudio";
+      inputOrdem.value = String(ordem + 1);
+      msgFoto.style.color = "#059669";
+      msgFoto.textContent = "Foto enviada com sucesso! Já está visível no portal.";
+      await carregarFotosAdmin();
+    });
+
+    // =========================================================
+    // PLANOS CORPORATIVOS
+    // =========================================================
     function renderPlanosAdmin(lista) {
       listaPlanosAdmin = lista;
       const tbody = document.getElementById("tbody-planos-admin");
@@ -374,17 +646,15 @@
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td>
-            <span class="plano-pill">${p.badge}</span><br>
-            <strong>${p.nome}</strong><br>
-            <small style="color:var(--text-muted)">${p.subtitulo}</small>
+            <span class="plano-pill">${escaparHtml(p.badge)}</span><br>
+            <strong>${escaparHtml(p.nome)}</strong><br>
+            <small style="color:var(--text-muted)">${escaparHtml(p.subtitulo)}</small>
           </td>
           <td><strong>R$ ${vCorte}</strong>${vCombo}</td>
           <td>${regraLabel}</td>
           <td>${statusPill}</td>
           <td style="display: flex; gap: 6px; flex-wrap: wrap;">
-            <button class="btn-sm btn-approve" onclick="editarPlano('${p.id}')">
-              Editar
-            </button>
+            <button class="btn-sm btn-approve" onclick="editarPlano('${p.id}')">Editar</button>
             <button class="btn-sm btn-block" onclick="alternarStatusPlano('${p.id}', ${!p.ativo})">
               ${p.ativo ? "Desativar" : "Ativar"}
             </button>
@@ -565,34 +835,6 @@
     async function desativarEmpresa(id) {
       await supabaseClient.from("empresas_parceiras").update({ status: "inativa" }).eq("id", id);
       carregarDados();
-    }
-
-    function renderAgendamentos(lista) {
-      const tbody = document.getElementById("tbody-agendamentos");
-      tbody.innerHTML = "";
-      document.getElementById("stat-agendamentos").textContent = lista.length;
-
-      lista.forEach((ag) => {
-        const dataFmt = new Date(ag.data_horario).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
-        const etapaLabel = ag.numero_visita ? `Data ${ag.numero_visita}/3` : "Visita";
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${dataFmt}</td>
-          <td>
-            <strong>${ag.empresas_parceiras?.nome_empresa || "-"}</strong><br>
-            <small style="color:var(--text-muted)">CNPJ: ${ag.empresas_parceiras?.cnpj || "-"}</small><br>
-            <small style="color:var(--gold); font-weight:600;">📍 ${ag.empresas_parceiras?.endereco || ""}</small>
-          </td>
-          <td>
-            <strong>${ag.funcionario_nome}</strong> (${ag.qtd_funcionarios || 5} atend.)<br>
-            <small style="color:var(--text-muted)">${ag.funcionario_whatsapp}</small>
-          </td>
-          <td>${ag.plano_selecionado || ag.servico}</td>
-          <td><span class="status-pill status-ativa">${etapaLabel}</span></td>
-          <td><strong>R$ ${Number(ag.valor_final).toFixed(2).replace(".", ",")}</strong></td>
-        `;
-        tbody.appendChild(tr);
-      });
     }
 
     // HORÁRIO DE FUNCIONAMENTO

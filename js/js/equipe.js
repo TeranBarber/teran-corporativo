@@ -1,0 +1,241 @@
+const params = new URLSearchParams(window.location.search);
+const empresaId = params.get("empresa");
+const visitaId = params.get("visita");
+
+const loadingEl = document.getElementById("loading-equipe");
+const erroLinkEl = document.getElementById("erro-link-equipe");
+const conteudoEl = document.getElementById("conteudo-equipe");
+
+const tituloEmpresaEl = document.getElementById("titulo-empresa-equipe");
+const badgePlanoEl = document.getElementById("badge-plano-equipe");
+const textoVagasEl = document.getElementById("texto-vagas-restantes");
+const contadorVagasEl = document.getElementById("contador-vagas");
+const barraProgressoEl = document.getElementById("barra-progresso-vagas");
+const infoDataLocalEl = document.getElementById("info-data-local");
+const avisoLotadoEl = document.getElementById("aviso-lotado");
+
+const formInscricao = document.getElementById("form-inscricao-funcionario");
+const selectServico = document.getElementById("func_servico_inscricao");
+const inputZap = document.getElementById("func_zap_inscricao");
+const btnEnviar = document.getElementById("btn-enviar-inscricao");
+const msgInscricao = document.getElementById("msg-inscricao-funcionario");
+
+let dadosEmpresaAtual = null;
+let dadosVisitaAtual = null;
+let limiteVagasAtual = 5;
+
+// Máscara simples de WhatsApp
+inputZap?.addEventListener("input", (e) => {
+  let v = e.target.value.replace(/\D/g, "").slice(0, 11);
+  if (v.length > 6) {
+    v = v.replace(/^(\d{2})(\d{5})(\d{0,4})/, "($1) $2-$3");
+  } else if (v.length > 2) {
+    v = v.replace(/^(\d{2})(\d{0,5})/, "($1) $2");
+  }
+  e.target.value = v;
+});
+
+function formatarDataHoraBR(isoStr) {
+  if (!isoStr) return "A confirmar com o RH";
+  const dt = new Date(isoStr);
+  if (isNaN(dt.getTime())) return "A confirmar com o RH";
+  return dt.toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+async function carregarOpcoesServico(empresa) {
+  selectServico.innerHTML = "";
+
+  const isEstreia =
+    empresa.usou_plano_estreia === true ||
+    /estreia/i.test(empresa.plano_escolhido || "");
+
+  if (isEstreia) {
+    const opt = document.createElement("option");
+    opt.value = "Plano Estreia — Corte (R$ 10,00)";
+    opt.setAttribute("data-valor", "10");
+    opt.textContent = "Plano Estreia — Corte (R$ 10,00)";
+    selectServico.appendChild(opt);
+    return;
+  }
+
+  // Busca os valores ativos do Plano Essencial no Supabase (com fallback)
+  const { data: planos } = await supabaseClient
+    .from("planos_corporativos")
+    .select("*")
+    .eq("ativo", true)
+    .neq("tipo", "estreia")
+    .order("ordem", { ascending: true });
+
+  const essencial = planos && planos.length > 0 ? planos[0] : {
+    nome: "Plano Essencial",
+    valor_corte: 30,
+    valor_corte_barba: 45
+  };
+
+  const vCorte = Number(essencial.valor_corte || 30).toFixed(2).replace(".", ",");
+  const vCombo = Number(essencial.valor_corte_barba || 45).toFixed(2).replace(".", ",");
+
+  const optCorte = document.createElement("option");
+  optCorte.value = `${essencial.nome} — Corte (R$ ${vCorte})`;
+  optCorte.setAttribute("data-valor", essencial.valor_corte || 30);
+  optCorte.textContent = optCorte.value;
+  selectServico.appendChild(optCorte);
+
+  if (essencial.valor_corte_barba && Number(essencial.valor_corte_barba) > 0) {
+    const optCombo = document.createElement("option");
+    optCombo.value = `${essencial.nome} — Corte e Barba (R$ ${vCombo})`;
+    optCombo.setAttribute("data-valor", essencial.valor_corte_barba);
+    optCombo.textContent = optCombo.value;
+    selectServico.appendChild(optCombo);
+  }
+}
+
+async function atualizarContagemVagas() {
+  let query = supabaseClient
+    .from("inscricoes_funcionarios")
+    .select("id", { count: "exact", head: true })
+    .eq("empresa_id", empresaId);
+
+  if (visitaId) {
+    query = query.eq("agendamento_id", visitaId);
+  } else {
+    query = query.is("agendamento_id", null);
+  }
+
+  const { count } = await query;
+  const inscritos = count || 0;
+  const restantes = Math.max(0, limiteVagasAtual - inscritos);
+  const pct = Math.min(100, Math.round((inscritos / limiteVagasAtual) * 100));
+
+  contadorVagasEl.textContent = `${inscritos} / ${limiteVagasAtual} vagas`;
+  barraProgressoEl.style.width = `${pct}%`;
+
+  if (restantes === 0) {
+    textoVagasEl.textContent = "Vagas esgotadas para esta visita";
+    avisoLotadoEl.classList.remove("hidden");
+    formInscricao.classList.add("hidden");
+  } else {
+    textoVagasEl.textContent = `Restam ${restantes} de ${limiteVagasAtual} vagas disponíveis`;
+    avisoLotadoEl.classList.add("hidden");
+    formInscricao.classList.remove("hidden");
+  }
+}
+
+async function inicializarPaginaEquipe() {
+  if (!empresaId) {
+    loadingEl.classList.add("hidden");
+    erroLinkEl.textContent = "Link inválido ou incompleto. Solicite o link correto ao responsável da sua empresa.";
+    erroLinkEl.classList.remove("hidden");
+    return;
+  }
+
+  const { data: empresa, error: errEmp } = await supabaseClient
+    .from("empresas_parceiras")
+    .select("*")
+    .eq("id", empresaId)
+    .single();
+
+  if (errEmp || !empresa) {
+    loadingEl.classList.add("hidden");
+    erroLinkEl.textContent = "Empresa não encontrada. Verifique o link enviado pelo responsável.";
+    erroLinkEl.classList.remove("hidden");
+    return;
+  }
+
+  dadosEmpresaAtual = empresa;
+  limiteVagasAtual = empresa.qtd_funcionarios || 5;
+  let dataHorarioRef = empresa.data_horario_preferencial;
+
+  if (visitaId) {
+    const { data: visita } = await supabaseClient
+      .from("agendamentos_corporativos")
+      .select("*")
+      .eq("id", visitaId)
+      .single();
+
+    if (visita) {
+      dadosVisitaAtual = visita;
+      limiteVagasAtual = visita.qtd_funcionarios || limiteVagasAtual;
+      dataHorarioRef = visita.data_horario || dataHorarioRef;
+    }
+  }
+
+  tituloEmpresaEl.textContent = empresa.nome_empresa;
+  badgePlanoEl.textContent = empresa.usou_plano_estreia ? "PLANO ESTREIA" : "PLANO CORPORATIVO";
+  infoDataLocalEl.innerHTML = `
+    📅 <strong>Data e Horário:</strong> ${formatarDataHoraBR(dataHorarioRef)}<br>
+    📍 <strong>Local:</strong> ${empresa.endereco}
+  `;
+
+  await carregarOpcoesServico(empresa);
+  await atualizarContagemVagas();
+
+  loadingEl.classList.add("hidden");
+  conteudoEl.classList.remove("hidden");
+}
+
+formInscricao?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  msgInscricao.classList.add("hidden");
+
+  const nome = document.getElementById("func_nome_inscricao").value.trim();
+  const whatsappLimpo = inputZap.value.replace(/\D/g, "");
+  const opt = selectServico.options[selectServico.selectedIndex];
+  const servico = opt.value;
+  const valor = parseFloat(opt.getAttribute("data-valor")) || 0;
+
+  if (nome.length < 3 || whatsappLimpo.length < 10) {
+    msgInscricao.textContent = "Informe seu nome completo e um número de WhatsApp válido com DDD.";
+    msgInscricao.className = "feedback-msg error";
+    msgInscricao.classList.remove("hidden");
+    return;
+  }
+
+  btnEnviar.disabled = true;
+  btnEnviar.textContent = "Confirmando vaga...";
+
+  const { error } = await supabaseClient
+    .from("inscricoes_funcionarios")
+    .insert([
+      {
+        empresa_id: empresaId,
+        agendamento_id: visitaId || null,
+        nome_funcionario: nome,
+        whatsapp_funcionario: whatsappLimpo,
+        servico_escolhido: servico,
+        valor_servico: valor
+      }
+    ]);
+
+  btnEnviar.disabled = false;
+  btnEnviar.textContent = "Confirmar Minha Vaga";
+
+  if (error) {
+    console.error("Erro na inscrição:", error);
+    msgInscricao.textContent = error.message.includes("idx_inscricao_unica_celular")
+      ? "Este número de WhatsApp já está inscrito nesta visita."
+      : "Não foi possível registrar sua vaga. Tente novamente.";
+    msgInscricao.className = "feedback-msg error";
+    msgInscricao.classList.remove("hidden");
+    return;
+  }
+
+  formInscricao.reset();
+  await atualizarContagemVagas();
+
+  msgInscricao.innerHTML = `
+    <strong>Vaga confirmada com sucesso, ${nome}!</strong><br>
+    Serviço selecionado: <strong>${servico}</strong>.<br>
+    Seu nome já está na lista da barbearia para o atendimento na empresa.
+  `;
+  msgInscricao.className = "feedback-msg success";
+  msgInscricao.classList.remove("hidden");
+});
+
+inicializarPaginaEquipe();

@@ -74,12 +74,12 @@
             </div>
 
             <!-- ALERTA QUANDO O CNPJ JÁ USOU O PLANO ESTREIA -->
-          <div id="aviso-estreia-usado" class="alert-box hidden">
-            <strong>Este CNPJ já utilizou o Plano Estreia.</strong>
-            <p id="texto-estreia-usado">
-              O benefício do Plano Estreia já foi utilizado para este CNPJ. Selecionamos o Plano Essencial (R$ 30 corte / R$ 45 corte e barba por pessoa).
-            </p>
-          </div>
+            <div id="aviso-estreia-usado" class="alert-box hidden">
+              <strong>Este CNPJ já utilizou o Plano Estreia.</strong>
+              <p id="texto-estreia-usado">
+                O benefício do Plano Estreia já foi utilizado para este CNPJ. Selecionamos o Plano Essencial (R$ 30 corte / R$ 45 corte e barba por pessoa).
+              </p>
+            </div>
 
             <div class="form-group">
               <label for="qtd_funcionarios">Qtd. de Funcionários *</label>
@@ -201,15 +201,63 @@
           </div>
 
           <div class="btn-group-col">
-             <button type="button" id="btn-verificar-preco" class="btn-primary">Agendar Serviço</button>
-             <button type="submit" id="btn-confirmar-agendamento" class="btn-primary hidden">
-               Confirmar Data no WhatsApp
-             </button>
+            <button type="button" id="btn-verificar-preco" class="btn-primary">Agendar Serviço</button>
+            <button type="submit" id="btn-confirmar-agendamento" class="btn-primary hidden">
+              Confirmar Data no WhatsApp
+            </button>
           </div>
 
           <div id="msg-agendamento" class="feedback-msg hidden"></div>
         </form>
       </div>
+    </div>
+  </section>
+
+  <!-- FAIXA DE BAIRROS DO RIO DE JANEIRO + GALERIA DESLIZÁVEL -->
+  <section class="showcase-section" id="galeria-atendimentos">
+    <div class="marquee-bar" aria-label="Regiões atendidas no Rio de Janeiro">
+      <div class="marquee-track">
+        <span>JACAREPAGUÁ</span> • <span>TAQUARA</span> • <span>FREGUESIA</span> • <span>PECHINCHA</span> • <span>ANIL</span> • <span>TANQUE</span> • <span>CURICICA</span> • <span>GARDÊNIA AZUL</span> • <span>BARRA DA TIJUCA</span> • <span>RECREIO DOS BANDEIRANTES</span> • <span>PRAÇA SECA</span> • <span>VILA VALQUEIRE</span> •
+        <span>JACAREPAGUÁ</span> • <span>TAQUARA</span> • <span>FREGUESIA</span> • <span>PECHINCHA</span> • <span>ANIL</span> • <span>TANQUE</span> • <span>CURICICA</span> • <span>GARDÊNIA AZUL</span> • <span>BARRA DA TIJUCA</span> • <span>RECREIO DOS BANDEIRANTES</span> • <span>PRAÇA SECA</span> • <span>VILA VALQUEIRE</span> •
+      </div>
+    </div>
+
+    <div class="carousel-wrapper">
+      <button type="button" class="carousel-nav prev" id="btn-prev-fotos" aria-label="Fotos anteriores">‹</button>
+
+      <div class="photo-carousel" id="carrossel-fotos">
+        <article class="photo-card">
+          <img src="img/foto1.jpg" alt="Atendimento corporativo Teran Barber Studio" loading="lazy" />
+          <span class="photo-caption">@teranbarberstudio</span>
+        </article>
+
+        <article class="photo-card">
+          <img src="img/foto2.jpg" alt="Corte na empresa em Jacarepaguá" loading="lazy" />
+          <span class="photo-caption">@jacarepagua.rj</span>
+        </article>
+
+        <article class="photo-card">
+          <img src="img/foto3.jpg" alt="Atendimento na Freguesia e Pechincha" loading="lazy" />
+          <span class="photo-caption">@freguesia.pechincha</span>
+        </article>
+
+        <article class="photo-card">
+          <img src="img/foto4.jpg" alt="Corte e barba corporativo na Taquara" loading="lazy" />
+          <span class="photo-caption">@taquara.rj</span>
+        </article>
+
+        <article class="photo-card">
+          <img src="img/foto5.jpg" alt="Barbeiro no local na Barra da Tijuca" loading="lazy" />
+          <span class="photo-caption">@barradatijuca.rj</span>
+        </article>
+
+        <article class="photo-card">
+          <img src="img/foto6.jpg" alt="Resultado alinhado para a equipe" loading="lazy" />
+          <span class="photo-caption">@teran.corporativo</span>
+        </article>
+      </div>
+
+      <button type="button" class="carousel-nav next" id="btn-next-fotos" aria-label="Próximas fotos">›</button>
     </div>
   </section>
 
@@ -246,9 +294,40 @@
   <!-- SDK SUPABASE + SCRIPTS DO PROJETO -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
-  <script src="js/empresa.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js"></script>
   <script src="js/agendamento.js"></script>
+  <script src="js/empresa.js"></script>
+  <script>
+    (async function carregarFotosVitrinePublica() {
+      const carrossel = document.getElementById("carrossel-fotos");
+      if (!carrossel || typeof supabaseClient === "undefined") return;
+
+      const { data, error } = await supabaseClient
+        .from("fotos_vitrine")
+        .select("*")
+        .order("ordem", { ascending: true })
+        .order("criado_em", { ascending: false });
+
+      if (error || !data || data.length === 0) return;
+
+      carrossel.innerHTML = data
+        .map((foto) => {
+          const legendaLimpa = (foto.legenda || "@teranbarberstudio")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+          const altLimpo = (foto.alt_texto || "Atendimento Teran Corporativo")
+            .replace(/"/g, "&quot;");
+
+          return `
+            <article class="photo-card">
+              <img src="${foto.imagem_url}" alt="${altLimpo}" loading="lazy" />
+              <span class="photo-caption">${legendaLimpa}</span>
+            </article>
+          `;
+        })
+        .join("");
+    })();
+  </script>
 </body>
 </html>
