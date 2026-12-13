@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Admin | Teran Corporativo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .admin-wrapper { padding: 40px 0; }
+    .login-box { max-width: 420px; margin: 60px auto; background: var(--bg-card); border: 1px solid var(--border); padding: 32px; border-radius: 16px; box-shadow: 0 14px 34px rgba(15, 23, 42, 0.05); }
+    .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; flex-wrap: wrap; gap: 12px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
+    .stat-card { background: var(--bg-card); border: 1px solid var(--border); padding: 20px; border-radius: 14px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03); }
+    .stat-card span { color: var(--text-muted); font-size: 0.85rem; font-weight: 600; }
+    .stat-card strong { display: block; font-size: 1.85rem; color: var(--navy); margin-top: 4px; }
+    .table-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; overflow-x: auto; margin-bottom: 32px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03); }
+    .table-title { padding: 18px 20px; border-bottom: 1px solid var(--border); font-size: 1.05rem; color: var(--navy); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--text-muted); font-weight: 700; background: #f8fafc; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+    .status-pendente { background: #fef3c7; color: #b45309; }
+    .status-ativa { background: #d1fae5; color: #065f46; }
+    .status-inativa { background: #fee2e2; color: #991b1b; }
+    .plano-pill { display: inline-block; padding: 4px 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; background: #fdf8ec; border: 1px solid #e2c887; color: #92600e; margin-bottom: 4px; }
+    .btn-sm { padding: 7px 12px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; font-size: 0.8rem; }
+    .btn-approve { background: var(--navy); color: #ffffff; }
+    .btn-approve:hover { background: var(--navy-hover); }
+    .btn-block { background: var(--bg-input); color: var(--navy); border: 1px solid var(--border); }
+    .btn-block:hover { border-color: var(--navy); }
+    .plan-admin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 768px) { .stats-grid, .plan-admin-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="logo">
+        <span class="badge-corp">B2B</span>
+        <strong>TERAN</strong> <span>CORPORATIVO • ADMIN</span>
+      </div>
+      <div>
+        <a href="index.html" class="btn-outline-sm">Ver Portal Público</a>
+        <button id="btn-logout" class="btn-outline-sm hidden" style="margin-left: 8px; cursor: pointer;">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container admin-wrapper">
+    <!-- TELA DE LOGIN -->
+    <div id="login-section" class="login-box">
+      <h2 style="margin-bottom: 6px; color: var(--navy);">Acesso Administrativo</h2>
+      <p class="form-desc">Entre com seu e-mail e senha cadastrados no Supabase Auth.</p>
+      <form id="form-login">
+        <div class="form-group">
+          <label for="admin-email">E-mail</label>
+          <input type="text" id="admin-email" required />
+        </div>
+        <div class="form-group">
+          <label for="admin-password">Senha</label>
+          <input type="password" id="admin-password" required />
+        </div>
+        <button type="submit" class="btn-primary">Entrar no Painel</button>
+        <div id="login-msg" class="feedback-msg hidden"></div>
+      </form>
+    </div>
+
+    <!-- DASHBOARD ADMIN -->
+    <div id="dashboard-section" class="hidden">
+      <div class="admin-header">
+        <div>
+          <h1 style="color: var(--navy);">Gestão Corporativa</h1>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Aprove CNPJs, acompanhe o plano utilizado por cada empresa e crie ou edite planos.</p>
+        </div>
+        <button id="btn-refresh" class="btn-outline-sm" style="cursor: pointer;">↻ Atualizar Dados</button>
+      </div>
+
+      <!-- MÉTRICAS -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span>Empresas Ativas</span>
+          <strong id="stat-ativas">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Solicitações Pendentes</span>
+          <strong id="stat-pendentes">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Visitas Agendadas</span>
+          <strong id="stat-agendamentos">0</strong>
+        </div>
+      </div>
+
+      <!-- TABELA DE EMPRESAS -->
+      <div class="table-box">
+        <div class="table-title"><strong>Empresas Cadastradas e Plano Utilizado</strong></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Empresa / CNPJ / Endereço</th>
+              <th>Plano Utilizado</th>
+              <th>Atendimentos e Total Final</th>
+              <th>Responsável / WhatsApp</th>
+              <th>Status das 3 Datas</th>
+              <th>Cadastro</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-empresas"></tbody>
+        </table>
+      </div>
+
+      <!-- GERENCIAR E CRIAR / EDITAR PLANOS -->
+      <div class="table-box" style="padding: 20px;">
+        <h3 style="margin-bottom: 4px; color: var(--navy);">Planos Corporativos (Criar / Editar / Gerenciar)</h3>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 16px;">
+          Crie novos planos ou clique em <strong>Editar</strong> abaixo para atualizar os valores e textos no site público.
+        </p>
+
+        <form id="form-novo-plano" style="background: #f8fafc; border: 1px solid var(--border); padding: 16px; border-radius: 12px; margin-bottom: 20px;">
+          <input type="hidden" id="edit-plano-id" value="" />
+          <div class="plan-admin-grid">
+            <div>
+              <label for="novo-plano-nome">Nome do Plano *</label>
+              <input type="text" id="novo-plano-nome" placeholder="Ex: Plano Premium" required />
+            </div>
+            <div>
+              <label for="novo-plano-badge">Selo / Etiqueta *</label>
+              <input type="text" id="novo-plano-badge" placeholder="Ex: PREMIUM" required />
+            </div>
+            <div>
+              <label for="novo-plano-tipo">Regra de Uso *</label>
+              <select id="novo-plano-tipo">
+                <option value="essencial">Recorrente / Por Pessoa (ilimitado)</option>
+                <option value="estreia">Condição de Estreia (1 uso por CNPJ)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="plan-admin-grid">
+            <div>
+              <label for="novo-plano-corte">Valor Corte / Unitário (R$) *</label>
+              <input type="number" id="novo-plano-corte" step="0.01" min="1" placeholder="Ex: 35.00" required />
+            </div>
+            <div>
+              <label for="novo-plano-combo">Valor Corte e Barba (R$) (opcional)</label>
+              <input type="number" id="novo-plano-combo" step="0.01" min="0" placeholder="Ex: 50.00 (deixe vazio se valor único)" />
+            </div>
+            <div>
+              <label for="novo-plano-ordem">Ordem de Exibição</label>
+              <input type="number" id="novo-plano-ordem" value="3" min="1" />
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 12px;">
+            <label for="novo-plano-subtitulo">Descrição Curta *</label>
+            <input type="text" id="novo-plano-subtitulo" placeholder="Ex: R$ 35 corte ou R$ 50 corte e barba com atendimento prioritário." required />
+          </div>
+
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label for="novo-plano-beneficios">Itens do Card (separe por ponto e vírgula `;`) *</label>
+            <input type="text" id="novo-plano-beneficios" placeholder="Ex: Atendimento na empresa;Mínimo de 5 colaboradores;Pagamento ao final do pacote" required />
+          </div>
+
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="submit" id="btn-salvar-plano" class="btn-sm btn-approve" style="padding: 11px 18px;">+ Criar Novo Plano</button>
+            <button type="button" id="btn-cancelar-edicao-plano" class="btn-sm btn-block hidden" style="padding: 11px 18px;">Cancelar Edição</button>
+          </div>
+        </form>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Plano / Selo</th>
+              <th>Valores</th>
+              <th>Regra</th>
+              <th>Status no Site</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-planos-admin"></tbody>
+        </table>
+      </div>
+
+      <!-- TABELA DE AGENDAMENTOS -->
+      <div class="table-box">
+        <div class="table-title"><strong>Datas Agendadas na Empresa</strong></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Data/Hora</th>
+              <th>Empresa e Endereço</th>
+              <th>Responsável e Qtd.</th>
+              <th>Plano / Serviço</th>
+              <th>Etapa</th>
+              <th>Estimativa</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-agendamentos"></tbody>
+        </table>
+      </div>
+
+      <!-- CONFIGURAÇÃO DE FUNCIONAMENTO (1 EM 1 HORA) -->
+      <div class="table-box" style="padding: 20px;">
+        <h3 style="margin-bottom: 6px; color: var(--navy);">Horário de Funcionamento</h3>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 16px;">
+          Defina o horário de abertura e fechamento. Os agendamentos serão gerados automaticamente de 1 em 1 hora.
+        </p>
+        <div style="display: flex; align-items: end; gap: 12px; flex-wrap: wrap;">
+          <div>
+            <label for="hora-abertura">Aberto das:</label>
+            <select id="hora-abertura" style="width: 130px;"></select>
+          </div>
+          <div>
+            <label for="hora-fechamento">Até às:</label>
+            <select id="hora-fechamento" style="width: 130px;"></select>
+          </div>
+          <button type="button" id="btn-salvar-horario" class="btn-sm btn-approve" style="padding: 11px 18px;">
+            Salvar Horário
+          </button>
+        </div>
+        <p id="preview-grade" style="color: var(--gold); font-weight: 600; font-size: 0.85rem; margin-top: 12px;"></p>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script>
+    const loginSection = document.getElementById("login-section");
+    const dashboardSection = document.getElementById("dashboard-section");
+    const btnLogout = document.getElementById("btn-logout");
+    let listaPlanosAdmin = [];
+
+    async function checkAuth() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session) {
+        loginSection.classList.add("hidden");
+        dashboardSection.classList.remove("hidden");
+        btnLogout.classList.remove("hidden");
+        carregarDados();
+      } else {
+        loginSection.classList.remove("hidden");
+        dashboardSection.classList.add("hidden");
+        btnLogout.classList.add("hidden");
+      }
+    }
+
+    document.getElementById("form-login").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("admin-email").value.trim();
+      const password = document.getElementById("admin-password").value;
+      const loginMsg = document.getElementById("login-msg");
+
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        loginMsg.textContent = "Credenciais inválidas. Verifique e-mail e senha.";
+        loginMsg.className = "feedback-msg error";
+        loginMsg.classList.remove("hidden");
+        return;
+      }
+      checkAuth();
+    });
+
+    btnLogout.addEventListener("click", async () => {
+      await supabaseClient.auth.signOut();
+      checkAuth();
+    });
+
+    document.getElementById("btn-refresh").addEventListener("click", carregarDados);
+
+    async function carregarDados() {
+      const { data: empresas } = await supabaseClient
+        .from("empresas_parceiras")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      const { data: agendamentos } = await supabaseClient
+        .from("agendamentos_corporativos")
+        .select("*, empresas_parceiras(nome_empresa, cnpj, endereco)")
+        .order("data_horario", { ascending: false })
+        .limit(30);
+
+      const { data: planos } = await supabaseClient
+        .from("planos_corporativos")
+        .select("*")
+        .order("ordem", { ascending: true });
+
+      renderEmpresas(empresas || []);
+      renderPlanosAdmin(planos || []);
+      renderAgendamentos(agendamentos || []);
+      carregarHorariosAdmin();
+    }
+
+    function renderEmpresas(lista) {
+      const tbody = document.getElementById("tbody-empresas");
+      tbody.innerHTML = "";
+
+      document.getElementById("stat-ativas").textContent = lista.filter(e => e.status === "ativa").length;
+      document.getElementById("stat-pendentes").textContent = lista.filter(e => e.status === "pendente").length;
+
+      lista.forEach((emp) => {
+        const visitasFeitas = emp.visitas_realizadas || 0;
+        const limiteVisitas = emp.datas_agendadas_limite || 3;
+        const encerrado = emp.pacote_encerrado || visitasFeitas >= limiteVisitas;
+
+        const cortes30 = emp.qtd_cortes_30 || 0;
+        const combos45 = emp.qtd_corte_barba_45 || 0;
+        const totalCalculado = (cortes30 * 30 + combos45 * 45).toFixed(2).replace(".", ",");
+
+        const planoTexto = emp.plano_escolhido || (emp.usou_plano_estreia ? "Plano Estreia" : "Plano Essencial");
+        const flagEstreia = emp.usou_plano_estreia
+          ? `<span class="status-pill status-pendente">Usou Estreia</span>`
+          : `<span class="status-pill status-ativa">Estreia Disponível</span>`;
+
+        const dataPref = emp.data_horario_preferencial
+          ? `<br><small style="color:var(--navy);">📅 1ª Visita: ${new Date(emp.data_horario_preferencial).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</small>`
+          : "";
+
+        const badgePacote = encerrado
+          ? `<span class="status-pill status-inativa">Encerrado (${visitasFeitas}/${limiteVisitas})</span>`
+          : `<span class="status-pill status-pendente">Em andamento (${visitasFeitas}/${limiteVisitas})</span>`;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>
+            <strong>${emp.nome_empresa}</strong><br>
+            <small style="color:var(--text-muted)">CNPJ: ${emp.cnpj || "Não inf."}</small><br>
+            <small style="color:var(--gold); font-weight:600;">📍 ${emp.endereco || "Endereço não inf."}</small>
+            ${dataPref}
+          </td>
+          <td>
+            <span class="plano-pill">${planoTexto}</span><br>
+            ${flagEstreia}
+          </td>
+          <td>
+            <strong>${emp.qtd_funcionarios} colab.</strong><br>
+            <small style="color:var(--text-muted)">${cortes30}× Corte • ${combos45}× C+B</small><br>
+            <strong style="color:var(--navy);">Total: R$ ${totalCalculado}</strong>
+          </td>
+          <td>${emp.nome_responsavel}<br><small style="color:var(--text-muted)">${emp.contato_whatsapp}</small></td>
+          <td>
+            ${badgePacote}<br>
+            <button class="btn-sm btn-block" style="margin-top:6px; font-size:0.72rem;" onclick="registrarFechamentoPacote('${emp.id}', '${emp.nome_empresa.replace(/'/g, "\\'")}', ${cortes30}, ${combos45})">
+              Lançar Cortes / Fechar
+            </button>
+          </td>
+          <td><span class="status-pill status-${emp.status}">${emp.status}</span></td>
+          <td>
+            <button class="btn-sm btn-approve" onclick="ativarEmpresa('${emp.id}', '${emp.contato_whatsapp}', '${emp.nome_empresa.replace(/'/g, "\\'")}', '${emp.cnpj || ""}', '${planoTexto.replace(/'/g, "\\'")}')">Ativar</button>
+            <button class="btn-sm btn-block" onclick="desativarEmpresa('${emp.id}')">Pausar</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderPlanosAdmin(lista) {
+      listaPlanosAdmin = lista;
+      const tbody = document.getElementById("tbody-planos-admin");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      lista.forEach((p) => {
+        const vCorte = Number(p.valor_corte).toFixed(2).replace(".", ",");
+        const vCombo = p.valor_corte_barba ? ` Corte / Corte e Barba: R$ ${Number(p.valor_corte_barba).toFixed(2).replace(".", ",")}` : " (valor único)";
+        const regraLabel = p.tipo === "estreia" ? "1 uso por CNPJ" : "Uso recorrente";
+        const statusPill = p.ativo
+          ? `<span class="status-pill status-ativa">Ativo no site</span>`
+          : `<span class="status-pill status-inativa">Oculto</span>`;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>
+            <span class="plano-pill">${p.badge}</span><br>
+            <strong>${p.nome}</strong><br>
+            <small style="color:var(--text-muted)">${p.subtitulo}</small>
+          </td>
+          <td><strong>R$ ${vCorte}</strong>${vCombo}</td>
+          <td>${regraLabel}</td>
+          <td>${statusPill}</td>
+          <td style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button class="btn-sm btn-approve" onclick="editarPlano('${p.id}')">
+              Editar
+            </button>
+            <button class="btn-sm btn-block" onclick="alternarStatusPlano('${p.id}', ${!p.ativo})">
+              ${p.ativo ? "Desativar" : "Ativar"}
+            </button>
+            <button class="btn-sm btn-block" style="color:#dc2626;" onclick="excluirPlano('${p.id}', '${p.nome.replace(/'/g, "\\'")}')">
+              Excluir
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function editarPlano(id) {
+      const plano = listaPlanosAdmin.find((p) => p.id === id);
+      if (!plano) return;
+
+      document.getElementById("edit-plano-id").value = plano.id;
+      document.getElementById("novo-plano-nome").value = plano.nome || "";
+      document.getElementById("novo-plano-badge").value = plano.badge || "";
+      document.getElementById("novo-plano-tipo").value = plano.tipo || "essencial";
+      document.getElementById("novo-plano-corte").value = plano.valor_corte ?? "";
+      document.getElementById("novo-plano-combo").value = plano.valor_corte_barba ?? "";
+      document.getElementById("novo-plano-ordem").value = plano.ordem ?? 1;
+      document.getElementById("novo-plano-subtitulo").value = plano.subtitulo || "";
+      document.getElementById("novo-plano-beneficios").value = plano.beneficios || "";
+
+      document.getElementById("btn-salvar-plano").textContent = "Salvar Alterações do Plano";
+      document.getElementById("btn-cancelar-edicao-plano").classList.remove("hidden");
+      document.getElementById("form-novo-plano").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function resetarFormPlano() {
+      document.getElementById("form-novo-plano").reset();
+      document.getElementById("edit-plano-id").value = "";
+      document.getElementById("btn-salvar-plano").textContent = "+ Criar Novo Plano";
+      document.getElementById("btn-cancelar-edicao-plano").classList.add("hidden");
+    }
+
+    document.getElementById("btn-cancelar-edicao-plano")?.addEventListener("click", resetarFormPlano);
+
+    document.getElementById("form-novo-plano")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("edit-plano-id").value.trim();
+      const nome = document.getElementById("novo-plano-nome").value.trim();
+      const badge = document.getElementById("novo-plano-badge").value.trim().toUpperCase();
+      const tipo = document.getElementById("novo-plano-tipo").value;
+      const valorCorte = parseFloat(document.getElementById("novo-plano-corte").value);
+      const comboRaw = document.getElementById("novo-plano-combo").value;
+      const valorCombo = comboRaw !== "" && parseFloat(comboRaw) > 0 ? parseFloat(comboRaw) : null;
+      const ordem = parseInt(document.getElementById("novo-plano-ordem").value, 10) || 10;
+      const subtitulo = document.getElementById("novo-plano-subtitulo").value.trim();
+      const beneficios = document.getElementById("novo-plano-beneficios").value.trim();
+
+      const payload = {
+        nome,
+        badge,
+        tipo,
+        valor_corte: valorCorte,
+        valor_corte_barba: valorCombo,
+        subtitulo,
+        beneficios,
+        ordem
+      };
+
+      if (editId) {
+        const { error } = await supabaseClient
+          .from("planos_corporativos")
+          .update(payload)
+          .eq("id", editId);
+
+        if (error) {
+          alert("Erro ao atualizar plano: " + error.message);
+          return;
+        }
+
+        resetarFormPlano();
+        alert(`Plano "${nome}" atualizado com sucesso!`);
+        carregarDados();
+      } else {
+        const { error } = await supabaseClient
+          .from("planos_corporativos")
+          .insert([{ ...payload, ativo: true }]);
+
+        if (error) {
+          alert("Erro ao criar plano: " + error.message);
+          return;
+        }
+
+        resetarFormPlano();
+        alert(`Plano "${nome}" criado e publicado no site!`);
+        carregarDados();
+      }
+    });
+
+    async function alternarStatusPlano(id, novoStatus) {
+      const { error } = await supabaseClient
+        .from("planos_corporativos")
+        .update({ ativo: novoStatus })
+        .eq("id", id);
+
+      if (error) {
+        alert("Erro ao atualizar plano: " + error.message);
+        return;
+      }
+      carregarDados();
+    }
+
+    async function excluirPlano(id, nome) {
+      if (!confirm(`Tem certeza que deseja excluir o plano "${nome}"?`)) return;
+      const { error } = await supabaseClient
+        .from("planos_corporativos")
+        .delete()
+        .eq("id", id);
+
+      if (error) {
+        alert("Erro ao excluir plano: " + error.message);
+        return;
+      }
+      carregarDados();
+    }
+
+    async function registrarFechamentoPacote(id, nomeEmpresa, cortesAtuais, combosAtuais) {
+      const novoCortes = parseInt(prompt(`Quantos CORTES (R$ 30,00 cada) foram realizados para ${nomeEmpresa}?`, cortesAtuais), 10);
+      if (isNaN(novoCortes) || novoCortes < 0) return;
+
+      const novoCombos = parseInt(prompt(`Quantos CORTE + BARBA (R$ 45,00 cada) foram realizados para ${nomeEmpresa}?`, combosAtuais), 10);
+      if (isNaN(novoCombos) || novoCombos < 0) return;
+
+      const encerrarAgora = confirm("Deseja marcar o ciclo (3 datas) como ENCERRADO para cobrança final?");
+      const totalFinal = (novoCortes * 30) + (novoCombos * 45);
+
+      const payloadUpdate = {
+        qtd_cortes_30: novoCortes,
+        qtd_corte_barba_45: novoCombos,
+        valor_total_pacote: totalFinal,
+        pacote_encerrado: encerrarAgora
+      };
+
+      if (encerrarAgora) {
+        payloadUpdate.visitas_realizadas = 3;
+      }
+
+      const { error } = await supabaseClient
+        .from("empresas_parceiras")
+        .update(payloadUpdate)
+        .eq("id", id);
+
+      if (error) {
+        alert("Erro ao atualizar pacote: " + error.message);
+        return;
+      }
+
+      alert(`Atualizado! Total a cobrar ao final: R$ ${totalFinal.toFixed(2).replace(".", ",")}.`);
+      carregarDados();
+    }
+
+    async function ativarEmpresa(id, whatsapp, nomeEmpresa, cnpj, planoTexto) {
+      const { error } = await supabaseClient
+        .from("empresas_parceiras")
+        .update({ status: "ativa", data_ativacao: new Date().toISOString() })
+        .eq("id", id);
+
+      if (error) {
+        alert("Erro ao ativar empresa: " + error.message);
+        return;
+      }
+
+      carregarDados();
+      if (confirm(`Empresa ${nomeEmpresa} ativada! Deseja enviar a confirmação no WhatsApp do responsável agora?`)) {
+        const msg = encodeURIComponent(
+          `Olá! O cadastro da *${nomeEmpresa}* (CNPJ: ${cnpj}) foi aprovado no *${planoTexto}*.\n\n` +
+          `Agora você já pode agendar suas visitas direto pelo portal usando o seu CNPJ!`
+        );
+        window.open(`https://wa.me/55${whatsapp.replace(/\D/g, "")}?text=${msg}`, "_blank");
+      }
+    }
+
+    async function desativarEmpresa(id) {
+      await supabaseClient.from("empresas_parceiras").update({ status: "inativa" }).eq("id", id);
+      carregarDados();
+    }
+
+    function renderAgendamentos(lista) {
+      const tbody = document.getElementById("tbody-agendamentos");
+      tbody.innerHTML = "";
+      document.getElementById("stat-agendamentos").textContent = lista.length;
+
+      lista.forEach((ag) => {
+        const dataFmt = new Date(ag.data_horario).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+        const etapaLabel = ag.numero_visita ? `Data ${ag.numero_visita}/3` : "Visita";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${dataFmt}</td>
+          <td>
+            <strong>${ag.empresas_parceiras?.nome_empresa || "-"}</strong><br>
+            <small style="color:var(--text-muted)">CNPJ: ${ag.empresas_parceiras?.cnpj || "-"}</small><br>
+            <small style="color:var(--gold); font-weight:600;">📍 ${ag.empresas_parceiras?.endereco || ""}</small>
+          </td>
+          <td>
+            <strong>${ag.funcionario_nome}</strong> (${ag.qtd_funcionarios || 5} atend.)<br>
+            <small style="color:var(--text-muted)">${ag.funcionario_whatsapp}</small>
+          </td>
+          <td>${ag.plano_selecionado || ag.servico}</td>
+          <td><span class="status-pill status-ativa">${etapaLabel}</span></td>
+          <td><strong>R$ ${Number(ag.valor_final).toFixed(2).replace(".", ",")}</strong></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // HORÁRIO DE FUNCIONAMENTO
+    function popularSelectsHora() {
+      const selAbertura = document.getElementById("hora-abertura");
+      const selFechamento = document.getElementById("hora-fechamento");
+      if (!selAbertura || !selFechamento) return;
+
+      selAbertura.innerHTML = "";
+      selFechamento.innerHTML = "";
+
+      for (let h = 0; h <= 23; h++) {
+        const label = `${String(h).padStart(2, "0")}:00`;
+        selAbertura.innerHTML += `<option value="${h}">${label}</option>`;
+        selFechamento.innerHTML += `<option value="${h}">${label}</option>`;
+      }
+    }
+
+    async function carregarHorariosAdmin() {
+      popularSelectsHora();
+      const { data } = await supabaseClient
+        .from("config_horarios")
+        .select("*")
+        .eq("id", 1)
+        .single();
+
+      if (data) {
+        document.getElementById("hora-abertura").value = data.hora_abertura;
+        document.getElementById("hora-fechamento").value = data.hora_fechamento;
+        atualizarPreviewGrade(data.hora_abertura, data.hora_fechamento);
+      } else {
+        document.getElementById("hora-abertura").value = 9;
+        document.getElementById("hora-fechamento").value = 19;
+        atualizarPreviewGrade(9, 19);
+      }
+    }
+
+    function atualizarPreviewGrade(inicio, fim) {
+      const preview = document.getElementById("preview-grade");
+      if (fim < inicio) {
+        preview.textContent = "Atenção: o horário de fechamento deve ser maior que o de abertura.";
+        return;
+      }
+      const lista = [];
+      for (let h = inicio; h <= fim; h++) {
+        lista.push(`${String(h).padStart(2, "0")}:00`);
+      }
+      preview.textContent = `Horários liberados no site: ${lista.join(" • ")}`;
+    }
+
+    document.getElementById("btn-salvar-horario").addEventListener("click", async () => {
+      const abertura = parseInt(document.getElementById("hora-abertura").value, 10);
+      const fechamento = parseInt(document.getElementById("hora-fechamento").value, 10);
+
+      if (fechamento < abertura) {
+        alert("O horário de fechamento precisa ser maior ou igual ao de abertura.");
+        return;
+      }
+
+      const { data, error } = await supabaseClient
+        .from("config_horarios")
+        .update({
+          hora_abertura: abertura,
+          hora_fechamento: fechamento
+        })
+        .eq("id", 1)
+        .select()
+        .maybeSingle();
+
+      if (error) {
+        console.error("Erro ao salvar horário:", error);
+        alert("Erro ao salvar horário: " + error.message);
+        return;
+      }
+
+      if (!data) {
+        alert("Nenhum registro encontrado com id = 1 na tabela config_horarios.");
+        return;
+      }
+
+      atualizarPreviewGrade(abertura, fechamento);
+      alert("Horário de funcionamento atualizado com sucesso!");
+    });
+
+    checkAuth();
+  </script>
+</body>
+</html>

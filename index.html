@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parcerias Corporativas | Teran Barber Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+</head>
+<body>
+
+  <!-- TOPO / NAVEGAÇÃO -->
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="logo">
+        <span class="badge-corp">B2B</span>
+        <strong>TERAN</strong> <span>CORPORATIVO</span>
+      </div>
+      <a href="https://teranbarberstudio.github.io/Teran-barber/" target="_blank" class="btn-outline-sm">
+        Agendamento Individual (1 pessoa) ↗
+      </a>
+    </div>
+  </header>
+
+  <!-- HERO SECTION -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-text">
+        <span class="pill">Atendimento Corporativo </span>
+        <h1>Sua equipe sempre alinhada. <span>O barbeiro vai até sua empresa.</span></h1>
+        <p class="subtitle">
+          Experimente nosso serviço com o <strong>Plano de Fidelização</strong>: 3 datas agendadas no local,
+          sem burocracia e com pagamento total ao final do pacote.
+        </p>
+
+        <!-- CARD DO PACOTE EM DESTAQUE (LADO ESQUERDO, AO LADO DO CADASTRO) -->
+        <div id="grid-planos-publico" class="plans-hero-slot">
+          <p style="color:var(--text-muted);">Carregando pacote...</p>
+        </div>
+
+        <div class="individual-notice">
+          <span>👤 Atendimento para apenas <strong>1 pessoa</strong>?</span>
+          <a href="https://teranbarberstudio.github.io/Teran-barber/" target="_blank">
+            Agende pelo nosso site principal com tabela padrão →
+          </a>
+        </div>
+      </div>
+
+      <!-- CARD INTERATIVO (CADASTRO EMPRESA / AGENDAMENTO VIA CNPJ) -->
+      <div class="action-card">
+        <div class="tabs">
+          <button type="button" class="tab-btn active" data-tab="tab-empresa">Cadastrar Empresa</button>
+          <button type="button" class="tab-btn" data-tab="tab-agendar">Agendar Visita (Já sou parceiro)</button>
+        </div>
+
+        <!-- ABA 1: CADASTRO DA EMPRESA -->
+        <form id="form-empresa" class="tab-content active">
+          <h2>Plano de Fidelização</h2>
+          <p class="form-desc">3 datas agendadas na empresa. Pagamento total realizado ao final do pacote.</p>
+
+          <div class="form-group">
+            <label for="nome_empresa">Nome da Empresa *</label>
+            <input type="text" id="nome_empresa" placeholder="Ex: Imobiliária Silva e Costa" required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="cnpj_empresa">CNPJ da Empresa *</label>
+              <input type="text" id="cnpj_empresa" placeholder="00.000.000/0001-00" maxlength="18" required />
+              <small class="hint">1 Plano de Fidelização (3 datas) por CNPJ</small>
+            </div>
+
+            <!-- ALERTA QUANDO O CNPJ JÁ USOU O PLANO ESTREIA -->
+          <div id="aviso-estreia-usado" class="alert-box hidden">
+            <strong>Este CNPJ já utilizou o Plano Estreia.</strong>
+            <p id="texto-estreia-usado">
+              O benefício do Plano Estreia já foi utilizado para este CNPJ. Selecionamos o Plano Essencial (R$ 30 corte / R$ 45 corte e barba por pessoa).
+            </p>
+          </div>
+
+            <div class="form-group">
+              <label for="qtd_funcionarios">Qtd. de Funcionários *</label>
+              <input type="number" id="qtd_funcionarios" min="1" value="5" required />
+              <small class="hint">Mínimo de 5 colaboradores</small>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="endereco_empresa">Endereço Completo (Local do Atendimento) *</label>
+            <input type="text" id="endereco_empresa" placeholder="Rua, número, bairro e ponto de referência" required />
+          </div>
+
+          <!-- ALERTA QUANDO < 5 FUNCIONÁRIOS -->
+          <div id="alerta-individual" class="alert-box hidden">
+            <strong>Pacote corporativo válido a partir de 5 funcionários.</strong>
+            <p>Para atendimento individual ou grupos menores, utilize o agendamento normal no nosso site oficial.</p>
+            <a href="https://teranbarberstudio.github.io/Teran-barber/" target="_blank" class="btn-redirect">
+              Ir para o Site Individual (Valor Padrão)
+            </a>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="nome_responsavel">Nome do Responsável / RH *</label>
+              <input type="text" id="nome_responsavel" placeholder="Seu nome completo" required />
+            </div>
+            <div class="form-group">
+              <label for="contato_whatsapp">WhatsApp para Contato *</label>
+              <input type="tel" id="contato_whatsapp" placeholder="(21) 99999-9999" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="plano_selecionado">Modalidade / Pacote *</label>
+            <select id="plano_selecionado" required>
+              <option value="">Carregando...</option>
+            </select>
+            <div id="resumo-mensalidade" style="margin-top: 8px; padding: 10px 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.84rem; line-height: 1.5; color: #0f172a;">
+              Calculando estimativa do pacote...
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="emp_data_agendamento">Data da 1ª Visita *</label>
+              <input type="text" id="emp_data_agendamento" placeholder="dd/mm/aaaa" required />
+            </div>
+            <div class="form-group">
+              <label for="emp_hora_agendamento">Horário de Início *</label>
+              <select id="emp_hora_agendamento" required>
+                <option value="">Carregando horários...</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" id="btn-submit-empresa" class="btn-primary">
+            Solicitar Plano de Fidelização
+          </button>
+
+          <div id="msg-empresa" class="feedback-msg hidden"></div>
+        </form>
+
+        <!-- ABA 2: AGENDAMENTO DA VISITA (EMPRESA JÁ CADASTRADA VIA CNPJ) -->
+        <form id="form-agendamento" class="tab-content">
+          <h2>Agendar Data do Pacote</h2>
+          <p class="form-desc">Informe o CNPJ cadastrado para agendar uma das 3 datas do pacote na empresa.</p>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="ag_cnpj">CNPJ da Empresa *</label>
+              <input type="text" id="ag_cnpj" placeholder="00.000.000/0001-00" maxlength="18" required />
+            </div>
+            <div class="form-group">
+              <label for="ag_qtd_funcionarios">Atendimentos Previstos na Data *</label>
+              <input type="number" id="ag_qtd_funcionarios" min="5" value="5" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="ag_responsavel">Nome do Responsável *</label>
+              <input type="text" id="ag_responsavel" placeholder="Nome do responsável / RH" required />
+            </div>
+            <div class="form-group">
+              <label for="func_whatsapp">WhatsApp para Contato *</label>
+              <input type="tel" id="func_whatsapp" placeholder="(21) 99999-9999" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="ag_plano">Serviço Predominante na Data *</label>
+            <select id="ag_plano" required>
+              <option value="">Carregando planos...</option>
+            </select>
+            <div id="resumo-agendamento" style="margin-top: 8px; padding: 12px 14px; background: #fdf8ec; border: 1px solid #e2c887; border-radius: 12px; font-size: 0.85rem; line-height: 1.55; color: #0f172a;">
+              Calculando estimativa da visita...
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="data_agendamento">Data da Visita *</label>
+              <input type="text" id="data_agendamento" placeholder="dd/mm/aaaa" required />
+            </div>
+            <div class="form-group">
+              <label for="hora_agendamento">Horário de Início *</label>
+              <select id="hora_agendamento" required>
+                <option value="">Carregando horários...</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- CAIXA DE STATUS DO PACOTE -->
+          <div id="box-preco" class="price-preview hidden">
+            <span id="badge-regra" class="price-tag">Plano de Fidelização (3 Datas)</span>
+            <div class="price-value" id="valor-calculado">R$ 150,00</div>
+            <small id="detalhe-empresa"></small>
+          </div>
+
+          <div class="btn-group-col">
+             <button type="button" id="btn-verificar-preco" class="btn-primary">Agendar Serviço</button>
+             <button type="submit" id="btn-confirmar-agendamento" class="btn-primary hidden">
+               Confirmar Data no WhatsApp
+             </button>
+          </div>
+
+          <div id="msg-agendamento" class="feedback-msg hidden"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMO FUNCIONA -->
+  <section class="steps-section">
+    <div class="container">
+      <h2 class="section-title">Como funciona o atendimento na empresa</h2>
+      <div class="steps-grid">
+        <div class="step-card">
+          <span class="step-num">01</span>
+          <h3>Plano Estreia (R$ 10/colab.)</h3>
+          <p>Condição de estreia a R$ 10 por funcionário (1 uso por CNPJ), com até 3 datas agendadas na empresa.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">02</span>
+          <h3>Plano Essencial (R$ 30 / R$ 45)</h3>
+          <p>R$ 30 por pessoa no corte ou R$ 45 por pessoa no corte e barba, aplicado automaticamente se o CNPJ já usou a estreia.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">03</span>
+          <h3>Agendamento e Fechamento</h3>
+          <p>Escolha data e horário no cadastro ou na aba de parceiro e acompanhe o pagamento total ao final do pacote.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <p>Teran Corporativo | <a href="admin.html">Área Administrativa</a></p>
+    </div>
+  </footer>
+
+  <!-- SDK SUPABASE + SCRIPTS DO PROJETO -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/empresa.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js"></script>
+  <script src="js/agendamento.js"></script>
+</body>
+</html>
