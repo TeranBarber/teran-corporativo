@@ -987,3 +987,35 @@ input[type="password"] {
     gap: 16px;
   }
 }
+
+@media (max-width: 768px) {
+  html,
+  body {
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+
+  .navbar .nav-content {
+    gap: 10px;
+    align-items: center;
+  }
+
+  .navbar .logo {
+    font-size: 0.92rem;
+    white-space: nowrap;
+  }
+
+  .navbar .btn-outline-sm {
+    font-size: 0.75rem;
+    padding: 6px 10px;
+    line-height: 1.2;
+    max-width: 155px;
+    text-align: right;
+  }
+
+  .showcase-section,
+  .carousel-wrapper,
+  .photo-carousel {
+    max-width: 100%;
+  }
+}
