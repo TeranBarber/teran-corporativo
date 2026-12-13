@@ -1058,10 +1058,10 @@ input[type="password"] {
 }
 
 .brand-logo {
-  height: 42px;
+  height: 44px;
   width: auto;
   object-fit: contain;
-  border-radius: 6px;
+  mix-blend-mode: multiply;
   flex-shrink: 0;
 }
 
@@ -1082,19 +1082,19 @@ input[type="password"] {
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  background-color: #fdf8ec;
+  color: #0f172a;
+  border: 1px solid #ead8a8;
+  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-social:hover {
   transform: translateY(-1px);
-  opacity: 0.92;
+  background-color: #f7eed6;
+  border-color: #d6b669;
 }
 
-.btn-whatsapp {
-  background-color: #16a34a;
-  color: #ffffff;
-}
-
+.btn-whatsapp,
 .btn-instagram {
   background-color: #fdf8ec;
   color: #0f172a;
@@ -1112,9 +1112,9 @@ input[type="password"] {
   text-decoration: none;
   white-space: nowrap;
   background-color: #0f172a;
-  color: #fdf8ec;
+  color: #f5d061;
   border: 1.5px solid #c58f17;
-  box-shadow: 0 4px 12px rgba(197, 143, 23, 0.22);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
