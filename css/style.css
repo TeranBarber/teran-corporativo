@@ -1046,3 +1046,115 @@ input[type="password"] {
     box-sizing: border-box;
   }
 }
+
+/* ==========================================
+   LOGO NO TOPO + REDES + DESTAQUE SITE PRINCIPAL
+   ========================================== */
+.brand-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-logo {
+  height: 42px;
+  width: auto;
+  object-fit: contain;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.nav-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-social {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-social:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+.btn-whatsapp {
+  background-color: #16a34a;
+  color: #ffffff;
+}
+
+.btn-instagram {
+  background-color: #fdf8ec;
+  color: #0f172a;
+  border: 1px solid #ead8a8;
+}
+
+.btn-main-site {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  background-color: #0f172a;
+  color: #fdf8ec;
+  border: 1.5px solid #c58f17;
+  box-shadow: 0 4px 12px rgba(197, 143, 23, 0.22);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-main-site:hover {
+  transform: translateY(-1px);
+  background-color: #1e293b;
+}
+
+@media (max-width: 768px) {
+  .navbar .nav-content {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  .brand-group {
+    justify-content: flex-start;
+  }
+
+  .brand-logo {
+    height: 36px;
+  }
+
+  .nav-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .btn-main-site {
+    grid-column: 1 / -1;
+    width: 100%;
+    padding: 9px 12px;
+  }
+
+  .btn-social {
+    width: 100%;
+    padding: 7px 10px;
+    font-size: 0.78rem;
+  }
+}
