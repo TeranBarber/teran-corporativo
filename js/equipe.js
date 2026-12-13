@@ -55,47 +55,41 @@ async function carregarOpcoesServico(empresa) {
     empresa.usou_plano_estreia === true ||
     /estreia/i.test(empresa.plano_escolhido || "");
 
-  if (isEstreia) {
-    const opt = document.createElement("option");
-    opt.value = "Plano Estreia — Corte (R$ 10,00)";
-    opt.setAttribute("data-valor", "10");
-    opt.textContent = "Plano Estreia — Corte (R$ 10,00)";
-    selectServico.appendChild(opt);
-    return;
-  }
-
-  // Busca os valores ativos do Plano Essencial no Supabase (com fallback)
   const { data: planos } = await supabaseClient
     .from("planos_corporativos")
     .select("*")
     .eq("ativo", true)
-    .neq("tipo", "estreia")
     .order("ordem", { ascending: true });
 
-  const essencial = planos && planos.length > 0 ? planos[0] : {
-    nome: "Plano Essencial",
-    valor_corte: 30,
-    valor_corte_barba: 45
-  };
+  const planoRef =
+    (planos && planos.find((p) => (isEstreia ? p.tipo === "estreia" : p.tipo !== "estreia"))) ||
+    (planos && planos[0]) || {
+      nome: isEstreia ? "Plano Estreia" : "Plano Essencial",
+      valor_corte: 30,
+      valor_corte_barba: null
+    };
 
-  const vCorte = Number(essencial.valor_corte || 30).toFixed(2).replace(".", ",");
-  const vCombo = Number(essencial.valor_corte_barba || 45).toFixed(2).replace(".", ",");
+  const valorCorte = Number(planoRef.valor_corte) || 30;
+  const vCorteFmt = valorCorte.toFixed(2).replace(".", ",");
+  const nomePlano = isEstreia ? "Plano Estreia" : planoRef.nome || "Plano Essencial";
 
   const optCorte = document.createElement("option");
-  optCorte.value = `${essencial.nome} — Corte (R$ ${vCorte})`;
-  optCorte.setAttribute("data-valor", essencial.valor_corte || 30);
+  optCorte.value = `${nomePlano} — Corte (R$ ${vCorteFmt})`;
+  optCorte.setAttribute("data-valor", String(valorCorte));
   optCorte.textContent = optCorte.value;
   selectServico.appendChild(optCorte);
 
-  if (essencial.valor_corte_barba && Number(essencial.valor_corte_barba) > 0) {
+  if (!isEstreia && planoRef.valor_corte_barba && Number(planoRef.valor_corte_barba) > 0) {
+    const valorCombo = Number(planoRef.valor_corte_barba);
+    const vComboFmt = valorCombo.toFixed(2).replace(".", ",");
+
     const optCombo = document.createElement("option");
-    optCombo.value = `${essencial.nome} — Corte e Barba (R$ ${vCombo})`;
-    optCombo.setAttribute("data-valor", essencial.valor_corte_barba);
+    optCombo.value = `${nomePlano} — Corte e Barba (R$ ${vComboFmt})`;
+    optCombo.setAttribute("data-valor", String(valorCombo));
     optCombo.textContent = optCombo.value;
     selectServico.appendChild(optCombo);
   }
 }
-
 async function atualizarContagemVagas() {
   let query = supabaseClient
     .from("inscricoes_funcionarios")
