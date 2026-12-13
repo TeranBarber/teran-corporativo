@@ -414,6 +414,7 @@ formEmpresa.addEventListener("submit", async (e) => {
         nome_empresa: nomeEmpresa,
         cnpj: cnpjRaw,
         endereco: enderecoEmpresa,
+        aceitou_divulgacao: false,
         qtd_funcionarios: qtdFuncionarios,
         nome_responsavel: nomeResponsavel,
         contato_whatsapp: contatoWhatsapp,
