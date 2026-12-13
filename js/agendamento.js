@@ -170,7 +170,7 @@ btnVerificarPreco.addEventListener("click", async () => {
     if (jaUsouEstreia) {
       btnVerificarPreco.disabled = false;
       btnVerificarPreco.textContent = "Agendar Serviço";
-      msgAgendamento.textContent = "O Plano Estreia é de chance única por CNPJ e já foi utilizado. Selecione outro plano (ex.: Plano Essencial) para continuar agendando.";
+      msgAgendamento.textContent = "O Plano Estreia já foi utilizado para este CNPJ (promoção válida apenas uma vez). Escolha o Plano Essencial ou outro plano disponível para continuar agendando.";
       msgAgendamento.className = "feedback-msg error";
       msgAgendamento.classList.remove("hidden");
       return;
