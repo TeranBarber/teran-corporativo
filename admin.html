@@ -78,7 +78,7 @@
       <div class="admin-header">
         <div>
           <h1 style="color: var(--navy);">Gestão Corporativa</h1>
-          <p style="color: var(--text-muted); font-size: 0.9rem;">Aprove CNPJs, acompanhe os funcionários inscritos pelo link da equipe, edite planos e envie fotos.</p>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Aprove CNPJs, acompanhe os funcionários inscritos pelo link da equipe, edite planos e gerencie as fotos.</p>
         </div>
         <button id="btn-refresh" class="btn-outline-sm" style="cursor: pointer;">↻ Atualizar Dados</button>
       </div>
@@ -136,17 +136,20 @@
         </table>
       </div>
 
-      <!-- FOTOS DA VITRINE / CARROSSEL (UPLOAD DE QUALQUER DISPOSITIVO) -->
+      <!-- FOTOS DA VITRINE / CARROSSEL (CRIAR, EDITAR E EXCLUIR) -->
       <div class="table-box" style="padding: 20px;">
-        <h3 style="margin-bottom: 4px; color: var(--navy);">Fotos da Vitrine / Carrossel (Upload de Qualquer Dispositivo)</h3>
+        <h3 style="margin-bottom: 4px; color: var(--navy);">Fotos da Vitrine / Carrossel</h3>
         <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 16px;">
-          Envie fotos direto do celular ou computador. Elas aparecem imediatamente no carrossel da página inicial.
+          Envie novas fotos do celular ou computador, ou clique em <strong>Editar</strong> em qualquer card abaixo para alterar a legenda, a ordem ou trocar a imagem.
         </p>
 
         <form id="form-upload-foto" style="background: #f8fafc; border: 1px solid var(--border); padding: 16px; border-radius: 12px;">
+          <input type="hidden" id="edit-foto-id" value="" />
+          <input type="hidden" id="edit-foto-storage-antigo" value="" />
+
           <div class="plan-admin-grid">
             <div>
-              <label for="input-foto-arquivo">Selecionar Foto (até 5 MB) *</label>
+              <label for="input-foto-arquivo" id="label-foto-arquivo">Selecionar Foto (até 5 MB) *</label>
               <input type="file" id="input-foto-arquivo" accept="image/jpeg,image/png,image/webp,image/*" required />
             </div>
             <div>
@@ -159,9 +162,14 @@
             </div>
           </div>
 
-          <button type="submit" id="btn-enviar-foto" class="btn-sm btn-approve" style="padding: 11px 18px;">
-            + Enviar Foto para o Site
-          </button>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="submit" id="btn-enviar-foto" class="btn-sm btn-approve" style="padding: 11px 18px;">
+              + Enviar Foto para o Site
+            </button>
+            <button type="button" id="btn-cancelar-edit-foto" class="btn-sm btn-block hidden" style="padding: 11px 18px;">
+              Cancelar Edição
+            </button>
+          </div>
           <p id="msg-upload-foto" style="font-size: 0.86rem; font-weight: 600; margin-top: 10px;"></p>
         </form>
 
@@ -272,6 +280,7 @@
     const btnLogout = document.getElementById("btn-logout");
     let listaPlanosAdmin = [];
     let todasInscricoes = [];
+    let listaFotosAdminCache = [];
 
     function escaparHtml(str) {
       return String(str || "")
@@ -490,8 +499,42 @@
     }
 
     // =========================================================
-    // GERENCIAMENTO DE FOTOS DA VITRINE (SUPABASE STORAGE)
+    // GERENCIAMENTO DE FOTOS DA VITRINE (CRIAR / EDITAR / EXCLUIR)
     // =========================================================
+    function resetarFormFoto() {
+      const form = document.getElementById("form-upload-foto");
+      if (!form) return;
+      form.reset();
+      document.getElementById("edit-foto-id").value = "";
+      document.getElementById("edit-foto-storage-antigo").value = "";
+      document.getElementById("input-foto-arquivo").required = true;
+      document.getElementById("label-foto-arquivo").textContent = "Selecionar Foto (até 5 MB) *";
+      document.getElementById("btn-enviar-foto").textContent = "+ Enviar Foto para o Site";
+      document.getElementById("btn-cancelar-edit-foto").classList.add("hidden");
+      document.getElementById("input-foto-legenda").value = "@teranbarberstudio";
+    }
+
+    function editarFotoVitrine(id) {
+      const foto = listaFotosAdminCache.find((f) => f.id === id);
+      if (!foto) return;
+
+      document.getElementById("edit-foto-id").value = foto.id;
+      document.getElementById("edit-foto-storage-antigo").value = foto.storage_path || "";
+      document.getElementById("input-foto-legenda").value = foto.legenda || "";
+      document.getElementById("input-foto-ordem").value = foto.ordem ?? 1;
+
+      document.getElementById("input-foto-arquivo").value = "";
+      document.getElementById("input-foto-arquivo").required = false;
+      document.getElementById("label-foto-arquivo").textContent = "Trocar Foto (opcional, até 5 MB)";
+      document.getElementById("btn-enviar-foto").textContent = "Salvar Alterações da Foto";
+      document.getElementById("btn-cancelar-edit-foto").classList.remove("hidden");
+      document.getElementById("msg-upload-foto").textContent = "";
+
+      document.getElementById("form-upload-foto").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    document.getElementById("btn-cancelar-edit-foto")?.addEventListener("click", resetarFormFoto);
+
     async function carregarFotosAdmin() {
       const listaAdmin = document.getElementById("lista-fotos-admin");
       if (!listaAdmin) return;
@@ -508,26 +551,38 @@
         return;
       }
 
-      if (!data || data.length === 0) {
+      listaFotosAdminCache = data || [];
+
+      if (listaFotosAdminCache.length === 0) {
         listaAdmin.innerHTML = `<p style="color:#64748b;font-size:0.85rem;">Nenhuma foto enviada ainda. Use o formulário acima para adicionar.</p>`;
         return;
       }
 
-      listaAdmin.innerHTML = data
+      listaAdmin.innerHTML = listaFotosAdminCache
         .map((f) => `
           <div class="foto-admin-item">
             <img src="${f.imagem_url}" alt="${escaparHtml(f.legenda)}" />
             <div style="font-size: 0.82rem; font-weight: 700; color: var(--navy); word-break: break-word;">${escaparHtml(f.legenda)}</div>
             <div style="font-size: 0.75rem; color: var(--text-muted);">Ordem: ${f.ordem}</div>
-            <button
-              type="button"
-              data-id="${f.id}"
-              data-path="${escaparHtml(f.storage_path)}"
-              class="btn-sm btn-block btn-excluir-foto"
-              style="color: #dc2626;"
-            >
-              Excluir Foto
-            </button>
+            <div style="display: flex; gap: 6px; margin-top: auto;">
+              <button
+                type="button"
+                onclick="editarFotoVitrine('${f.id}')"
+                class="btn-sm btn-approve"
+                style="flex: 1;"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                data-id="${f.id}"
+                data-path="${escaparHtml(f.storage_path)}"
+                class="btn-sm btn-block btn-excluir-foto"
+                style="color: #dc2626;"
+              >
+                Excluir
+              </button>
+            </div>
           </div>
         `)
         .join("");
@@ -552,6 +607,8 @@
 
     document.getElementById("form-upload-foto")?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const editId = document.getElementById("edit-foto-id").value.trim();
+      const storageAntigo = document.getElementById("edit-foto-storage-antigo").value.trim();
       const inputArquivo = document.getElementById("input-foto-arquivo");
       const inputLegenda = document.getElementById("input-foto-legenda");
       const inputOrdem = document.getElementById("input-foto-ordem");
@@ -560,70 +617,111 @@
 
       msgFoto.textContent = "";
       const arquivo = inputArquivo?.files?.[0];
-      if (!arquivo) {
+
+      if (!editId && !arquivo) {
         msgFoto.style.color = "#dc2626";
         msgFoto.textContent = "Selecione uma imagem antes de enviar.";
         return;
       }
 
-      if (arquivo.size > 5 * 1024 * 1024) {
+      if (arquivo && arquivo.size > 5 * 1024 * 1024) {
         msgFoto.style.color = "#dc2626";
         msgFoto.textContent = "Escolha uma imagem de até 5 MB.";
         return;
       }
 
       btnEnviar.disabled = true;
-      btnEnviar.textContent = "Enviando foto...";
+      btnEnviar.textContent = editId ? "Salvando alterações..." : "Enviando foto...";
 
-      const ext = (arquivo.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
-      const nomeUnico = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const caminhoStorage = `carrossel/${nomeUnico}`;
+      let novaUrlPublica = null;
+      let novoCaminhoStorage = null;
 
-      const { error: uploadErr } = await supabaseClient.storage
-        .from("vitrine-fotos")
-        .upload(caminhoStorage, arquivo, { cacheControl: "3600", upsert: false });
+      if (arquivo) {
+        const ext = (arquivo.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const nomeUnico = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        novoCaminhoStorage = `carrossel/${nomeUnico}`;
 
-      if (uploadErr) {
-        btnEnviar.disabled = false;
-        btnEnviar.textContent = "+ Enviar Foto para o Site";
-        msgFoto.style.color = "#dc2626";
-        msgFoto.textContent = "Erro no upload: " + uploadErr.message;
-        return;
+        const { error: uploadErr } = await supabaseClient.storage
+          .from("vitrine-fotos")
+          .upload(novoCaminhoStorage, arquivo, { cacheControl: "3600", upsert: false });
+
+        if (uploadErr) {
+          btnEnviar.disabled = false;
+          btnEnviar.textContent = editId ? "Salvar Alterações da Foto" : "+ Enviar Foto para o Site";
+          msgFoto.style.color = "#dc2626";
+          msgFoto.textContent = "Erro no upload: " + uploadErr.message;
+          return;
+        }
+
+        const { data: publicUrlData } = supabaseClient.storage
+          .from("vitrine-fotos")
+          .getPublicUrl(novoCaminhoStorage);
+
+        novaUrlPublica = publicUrlData?.publicUrl;
+
+        if (editId && storageAntigo) {
+          await supabaseClient.storage.from("vitrine-fotos").remove([storageAntigo]);
+        }
       }
 
-      const { data: publicUrlData } = supabaseClient.storage
-        .from("vitrine-fotos")
-        .getPublicUrl(caminhoStorage);
-
-      const urlPublica = publicUrlData?.publicUrl;
       const legenda = (inputLegenda?.value || "@teranbarberstudio").trim();
       const ordem = parseInt(inputOrdem?.value, 10) || 1;
 
-      const { error: dbErr } = await supabaseClient.from("fotos_vitrine").insert([
-        {
-          imagem_url: urlPublica,
-          storage_path: caminhoStorage,
+      if (editId) {
+        const payloadUpdate = {
           legenda,
           alt_texto: `Atendimento ${legenda} - Teran Corporativo`,
           ordem
+        };
+        if (novaUrlPublica) {
+          payloadUpdate.imagem_url = novaUrlPublica;
+          payloadUpdate.storage_path = novoCaminhoStorage;
         }
-      ]);
 
-      btnEnviar.disabled = false;
-      btnEnviar.textContent = "+ Enviar Foto para o Site";
+        const { error: upDbErr } = await supabaseClient
+          .from("fotos_vitrine")
+          .update(payloadUpdate)
+          .eq("id", editId);
 
-      if (dbErr) {
-        msgFoto.style.color = "#dc2626";
-        msgFoto.textContent = "Erro ao salvar registro da foto: " + dbErr.message;
-        return;
+        btnEnviar.disabled = false;
+
+        if (upDbErr) {
+          btnEnviar.textContent = "Salvar Alterações da Foto";
+          msgFoto.style.color = "#dc2626";
+          msgFoto.textContent = "Erro ao atualizar foto: " + upDbErr.message;
+          return;
+        }
+
+        resetarFormFoto();
+        msgFoto.style.color = "#059669";
+        msgFoto.textContent = "Card de foto atualizado com sucesso!";
+        await carregarFotosAdmin();
+      } else {
+        const { error: dbErr } = await supabaseClient.from("fotos_vitrine").insert([
+          {
+            imagem_url: novaUrlPublica,
+            storage_path: novoCaminhoStorage,
+            legenda,
+            alt_texto: `Atendimento ${legenda} - Teran Corporativo`,
+            ordem
+          }
+        ]);
+
+        btnEnviar.disabled = false;
+        btnEnviar.textContent = "+ Enviar Foto para o Site";
+
+        if (dbErr) {
+          msgFoto.style.color = "#dc2626";
+          msgFoto.textContent = "Erro ao salvar registro da foto: " + dbErr.message;
+          return;
+        }
+
+        resetarFormFoto();
+        inputOrdem.value = String(ordem + 1);
+        msgFoto.style.color = "#059669";
+        msgFoto.textContent = "Foto enviada com sucesso! Já está visível no portal.";
+        await carregarFotosAdmin();
       }
-
-      document.getElementById("form-upload-foto").reset();
-      inputLegenda.value = "@teranbarberstudio";
-      inputOrdem.value = String(ordem + 1);
-      msgFoto.style.color = "#059669";
-      msgFoto.textContent = "Foto enviada com sucesso! Já está visível no portal.";
-      await carregarFotosAdmin();
     });
 
     // =========================================================
