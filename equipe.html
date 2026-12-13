@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inscrição da Equipe | Teran Corporativo</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-content">
+      <div class="brand">
+        <span class="badge-b2b">B2B</span>
+        <strong>TERAN</strong> CORPORATIVO
+      </div>
+      <a href="index.html" class="link-individual">Portal da Empresa ↗</a>
+    </div>
+  </header>
+
+  <main class="container" style="max-width: 620px; padding-top: 32px; padding-bottom: 48px;">
+    <section class="form-card" id="card-equipe">
+      <div id="loading-equipe" style="text-align: center; padding: 24px 0; color: var(--text-muted);">
+        Carregando dados da visita corporativa...
+      </div>
+
+      <div id="erro-link-equipe" class="feedback-msg error hidden"></div>
+
+      <div id="conteudo-equipe" class="hidden">
+        <span class="plan-badge" id="badge-plano-equipe">ATENDIMENTO NA EMPRESA</span>
+        <h2 id="titulo-empresa-equipe" style="margin-top: 10px;">Empresa Parceira</h2>
+        <p class="form-desc" id="subtitulo-visita-equipe">
+          Preencha seus dados abaixo para reservar sua vaga e escolher o serviço desejado.
+        </p>
+
+        <!-- Barra de Vagas Disponíveis -->
+        <div style="margin: 16px 0 20px; padding: 14px 16px; background: #fdf8ec; border: 1px solid #e2c887; border-radius: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.9rem;">
+            <strong style="color: #0f172a;" id="texto-vagas-restantes">Calculando vagas...</strong>
+            <span style="color: var(--gold); font-weight: 700;" id="contador-vagas">0/0</span>
+          </div>
+          <div style="width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
+            <div id="barra-progresso-vagas" style="width: 0%; height: 100%; background: var(--gold); transition: width 0.3s ease;"></div>
+          </div>
+          <div id="info-data-local" style="margin-top: 10px; font-size: 0.84rem; color: #475569; line-height: 1.5;"></div>
+        </div>
+
+        <div id="aviso-lotado" class="feedback-msg error hidden">
+          Todas as vagas reservadas pela empresa para esta visita já foram preenchidas. Fale com o responsável/RH caso precise de ajuste.
+        </div>
+
+        <form id="form-inscricao-funcionario">
+          <div class="form-group">
+            <label for="func_nome_inscricao">Seu Nome Completo *</label>
+            <input type="text" id="func_nome_inscricao" placeholder="Ex: João Pedro Silva" required />
+          </div>
+
+          <div class="form-group">
+            <label for="func_zap_inscricao">Seu WhatsApp *</label>
+            <input type="tel" id="func_zap_inscricao" placeholder="(21) 99999-9999" maxlength="15" required />
+          </div>
+
+          <div class="form-group">
+            <label for="func_servico_inscricao">Escolha seu Serviço / Plano *</label>
+            <select id="func_servico_inscricao" required>
+              <option value="">Carregando opções...</option>
+            </select>
+          </div>
+
+          <button type="submit" id="btn-enviar-inscricao" class="btn-primary" style="width: 100%; margin-top: 8px;">
+            Confirmar Minha Vaga
+          </button>
+        </form>
+
+        <div id="msg-inscricao-funcionario" class="feedback-msg hidden" style="margin-top: 16px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/equipe.js"></script>
+</body>
+</html>

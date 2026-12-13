@@ -407,7 +407,7 @@ formEmpresa.addEventListener("submit", async (e) => {
   const dataHorarioVisitaISO = `${dataVisita}T${horaVisita}:00-03:00`;
   const [anoV, mesV, diaV] = dataVisita.split("-");
 
-  const { error } = await supabaseClient
+  const { data: empresaCriada, error } = await supabaseClient
     .from("empresas_parceiras")
     .insert([
       {
@@ -424,20 +424,30 @@ formEmpresa.addEventListener("submit", async (e) => {
         data_uso_estreia: isEstreia ? new Date().toISOString() : null,
         status: "pendente"
       }
-    ]);
+    ])
+    .select()
+    .single();
 
   btnSubmitEmpresa.disabled = false;
   btnSubmitEmpresa.textContent = "Solicitar Plano de Fidelização";
 
-  if (error) {
+  if (error || !empresaCriada) {
     console.error("Erro ao cadastrar empresa:", error);
-    msgEmpresa.textContent = error.message.includes("idx_empresas_cnpj_unico")
+    msgEmpresa.textContent = error?.message?.includes("idx_empresas_cnpj_unico")
       ? "Este CNPJ já está cadastrado no sistema."
       : "Erro ao enviar solicitação. Verifique os dados e tente novamente.";
     msgEmpresa.className = "feedback-msg error";
     msgEmpresa.classList.remove("hidden");
     return;
   }
+
+  const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
+  const linkEquipe = `${baseUrl}equipe.html?empresa=${empresaCriada.id}`;
+  const textoGrupoEquipe = encodeURIComponent(
+    `Pessoal! Agendamos a *Teran Barbearia* aqui na *${nomeEmpresa}* para o dia *${diaV}/${mesV}/${anoV} às ${horaVisita}*.\n` +
+    `São *${qtdFuncionarios} vagas* disponíveis. Preencha seu nome, WhatsApp e escolha seu serviço neste link:\n${linkEquipe}`
+  );
+  const linkZapEquipe = `https://wa.me/?text=${textoGrupoEquipe}`;
 
   const textoZap = encodeURIComponent(
     `Olá! Cadastrei a empresa *${nomeEmpresa}* (CNPJ: ${cnpjRaw} | ${qtdFuncionarios} funcionários) no *${planoSelecionado}*.\n` +
@@ -448,8 +458,16 @@ formEmpresa.addEventListener("submit", async (e) => {
 
   msgEmpresa.innerHTML = `
     <strong>Solicitação enviada com sucesso!</strong><br>
-    Sua empresa está em análise. Para agilizar a liberação, clique abaixo:<br><br>
-    <a href="${linkZap}" target="_blank" class="btn-redirect">Avisar no WhatsApp Agora ↗</a>
+    1. Avise a barbearia para agilizar a liberação:<br>
+    <a href="${linkZap}" target="_blank" class="btn-redirect" style="margin: 8px 0 14px; display: inline-block;">Avisar Barbearia no WhatsApp ↗</a><br>
+    <div style="padding: 12px; background: #fdf8ec; border: 1px solid #e2c887; border-radius: 10px; color: #0f172a;">
+      <strong>2. Link para os ${qtdFuncionarios} funcionários escolherem o serviço:</strong><br>
+      <input type="text" value="${linkEquipe}" readonly onclick="this.select()" style="width: 100%; margin: 8px 0; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.82rem;" />
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" onclick="navigator.clipboard.writeText('${linkEquipe}'); this.textContent='Link Copiado!';" class="btn-plan" style="padding: 8px 12px; font-size: 0.82rem;">Copiar Link</button>
+        <a href="${linkZapEquipe}" target="_blank" class="btn-redirect" style="padding: 8px 12px; font-size: 0.82rem;">Enviar no Grupo da Equipe ↗</a>
+      </div>
+    </div>
   `;
   msgEmpresa.className = "feedback-msg success";
   msgEmpresa.classList.remove("hidden");

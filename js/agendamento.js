@@ -207,26 +207,30 @@ document.getElementById("form-agendamento").addEventListener("submit", async (e)
   btnConfirmarAgendamento.disabled = true;
   btnConfirmarAgendamento.textContent = "Registrando visita...";
 
-  const { error } = await supabaseClient.from("agendamentos_corporativos").insert([
-    {
-      empresa_id: dadosAgendamentoValidado.empresa_id,
-      funcionario_nome: dadosAgendamentoValidado.responsavel,
-      funcionario_whatsapp: dadosAgendamentoValidado.whatsapp,
-      servico: dadosAgendamentoValidado.plano,
-      qtd_funcionarios: dadosAgendamentoValidado.qtd_funcionarios,
-      plano_selecionado: dadosAgendamentoValidado.plano,
-      data_horario: dataHorarioISO,
-      regra_aplicada: "fidelizacao_3_datas",
-      numero_visita: dadosAgendamentoValidado.numero_visita,
-      valor_final: dadosAgendamentoValidado.valor_final
-    }
-  ]);
+  const { data: agendamentoCriado, error } = await supabaseClient
+    .from("agendamentos_corporativos")
+    .insert([
+      {
+        empresa_id: dadosAgendamentoValidado.empresa_id,
+        funcionario_nome: dadosAgendamentoValidado.responsavel,
+        funcionario_whatsapp: dadosAgendamentoValidado.whatsapp,
+        servico: dadosAgendamentoValidado.plano,
+        qtd_funcionarios: dadosAgendamentoValidado.qtd_funcionarios,
+        plano_selecionado: dadosAgendamentoValidado.plano,
+        data_horario: dataHorarioISO,
+        regra_aplicada: "fidelizacao_3_datas",
+        numero_visita: dadosAgendamentoValidado.numero_visita,
+        valor_final: dadosAgendamentoValidado.valor_final
+      }
+    ])
+    .select()
+    .single();
 
-  if (error) {
+  if (error || !agendamentoCriado) {
     btnConfirmarAgendamento.disabled = false;
     btnConfirmarAgendamento.textContent = "Confirmar Data no WhatsApp";
     console.error("Erro ao agendar:", error);
-    msgAgendamento.textContent = "Erro ao registrar agendamento: " + error.message;
+    msgAgendamento.textContent = "Erro ao registrar agendamento: " + (error?.message || "Tente novamente.");
     msgAgendamento.className = "feedback-msg error";
     msgAgendamento.classList.remove("hidden");
     return;
@@ -259,9 +263,28 @@ document.getElementById("form-agendamento").addEventListener("submit", async (e)
 
   window.open(`https://wa.me/${CONFIG_BARBEARIA.whatsapp}?text=${textoZap}`, "_blank");
 
-  msgAgendamento.textContent = encerrado
+  const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
+  const linkEquipeVisita = `${baseUrl}equipe.html?empresa=${dadosAgendamentoValidado.empresa_id}&visita=${agendamentoCriado.id}`;
+  const textoGrupoVisita = encodeURIComponent(
+    `Pessoal! Confirmamos a *Data ${novaContagem}/${dadosAgendamentoValidado.limite_visitas}* da Teran Barbearia aqui na *${dadosAgendamentoValidado.nome_empresa}* em *${dia}/${mes}/${ano} às ${horaStr}*.\n` +
+    `São *${dadosAgendamentoValidado.qtd_funcionarios} vagas*. Garanta sua vaga e escolha o serviço pelo link:\n${linkEquipeVisita}`
+  );
+
+  const resumoPacoteMsg = encerrado
     ? "3ª e última data do Pacote de Fidelização registrada! O pacote será encerrado após a visita para fechamento total."
     : `Data ${novaContagem}/${dadosAgendamentoValidado.limite_visitas} registrada com sucesso! Conclua o envio no WhatsApp.`;
+
+  msgAgendamento.innerHTML = `
+    <strong>${resumoPacoteMsg}</strong><br>
+    <div style="margin-top: 10px; padding: 12px; background: #fdf8ec; border: 1px solid #e2c887; border-radius: 10px; color: #0f172a;">
+      <strong>Link para os ${dadosAgendamentoValidado.qtd_funcionarios} funcionários escolherem o serviço:</strong><br>
+      <input type="text" value="${linkEquipeVisita}" readonly onclick="this.select()" style="width: 100%; margin: 8px 0; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.82rem;" />
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" onclick="navigator.clipboard.writeText('${linkEquipeVisita}'); this.textContent='Link Copiado!';" class="btn-plan" style="padding: 8px 12px; font-size: 0.82rem;">Copiar Link</button>
+        <a href="https://wa.me/?text=${textoGrupoVisita}" target="_blank" class="btn-redirect" style="padding: 8px 12px; font-size: 0.82rem;">Enviar no Grupo da Equipe ↗</a>
+      </div>
+    </div>
+  `;
   msgAgendamento.className = "feedback-msg success";
   msgAgendamento.classList.remove("hidden");
   dadosAgendamentoValidado = null;
