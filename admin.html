@@ -618,23 +618,26 @@ function renderAgendamentos(lista) {
       (c) => c.id === ag.ciclo_id
     );
 
-    const limiteVisitas = ciclo?.limite_visitas || 3;
-    const visitasFeitas = ciclo?.visitas_realizadas || 0;
-    const proximaVisita = visitasFeitas + 1;
+    const limiteVisitas = Number(ciclo?.limite_visitas || 3);
+    const numeroVisita = Number(ag.numero_visita || 1);
+    const visitasFeitas = Number(ciclo?.visitas_realizadas || 0);
+
     const cicloEncerrado = ciclo?.status === "encerrado";
+    const visitaConcluida = cicloEncerrado ||
+      (ag.status === "concluido");
 
     const etapaLabel = ag.ciclo_id
-      ? `Visitas ${visitasFeitas}/${limiteVisitas}`
+      ? `Visita ${numeroVisita}/${limiteVisitas}`
       : "Visita sem ciclo";
 
-    const concluido = cicloEncerrado;
+const concluido = visitaConcluida;
 
     const botaoAcao = ag.ciclo_id && !concluido
   ? `<button
        type="button"
        class="btn-sm btn-approve"
        onclick="finalizarVisita('${ag.id}')">
-       Finalizar visita ${proximaVisita} de ${limiteVisitas}
+           Finalizar visita ${numeroVisita} de ${limiteVisitas}
      </button>`
   : concluido
     ? `<span class="status-pill status-ativa">Ciclo concluído</span>`
