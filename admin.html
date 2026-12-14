@@ -1032,42 +1032,36 @@ function renderPlanosAdmin(lista) {
 
     const tr = document.createElement("tr");
 
-    tr.innerHTML = `
-      <td data-label="Plano">
-        <span class="plano-pill">${escaparHtml(p.badge)}</span><br>
-        <strong>${escaparHtml(p.nome)}</strong><br>
-        <small style="color:var(--text-muted)">${escaparHtml(p.subtitulo)}</small>
-      </td>
+   tr.innerHTML = `
+  <td data-label="Empresa">
+    <strong>${escaparHtml(ag.nome_empresa || "Empresa")}</strong>
+  </td>
 
-      <td data-label="Valores">
-        <strong>R$ ${vCorte}</strong>${vCombo}
-      </td>
+  <td data-label="Data e horário">
+    ${dataFmt}
+  </td>
 
-      <td data-label="Regra de uso">
-        ${regraLabel}
-      </td>
+  <td data-label="Funcionários">
+    ${inscritosVisita.length} inscrito(s)
+    <br>
+    <small style="color:var(--text-muted)">
+      ${tagValor}: R$ ${valorExibir.toFixed(2).replace(".", ",")}
+    </small>
+  </td>
 
-      <td data-label="Status">
-        ${statusPill}
-      </td>
+  <td data-label="Etapa">
+    <strong>${etapaLabel}</strong>
+    ${dataConclusao}
+  </td>
 
-      <td data-label="Ações">
-        <div class="acoes-plano-mobile">
-          <button class="btn-sm btn-approve" onclick="editarPlano('${p.id}')">
-            Editar
-          </button>
-
-          <button class="btn-sm btn-block" onclick="alternarStatusPlano('${p.id}', ${!p.ativo})">
-            ${p.ativo ? "Desativar" : "Ativar"}
-          </button>
-
-          <button class="btn-sm btn-block" style="color:#dc2626;"
-            onclick="excluirPlano('${p.id}', '${p.nome.replace(/'/g, "\\'")}')">
-            Excluir
-          </button>
-        </div>
-      </td>
-    `;
+  <td data-label="Ação">
+    ${botaoAcao}
+    <br>
+    <a href="${linkVisita}" target="_blank" rel="noopener noreferrer">
+      Abrir equipe
+    </a>
+  </td>
+`;
 
     tbody.appendChild(tr);
   });
