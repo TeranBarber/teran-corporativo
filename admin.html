@@ -1003,43 +1003,67 @@ async function finalizarVisita(agendamentoId) {
     // =========================================================
     // PLANOS CORPORATIVOS
     // =========================================================
-    function renderPlanosAdmin(lista) {
-      listaPlanosAdmin = lista;
-      const tbody = document.getElementById("tbody-planos-admin");
-      if (!tbody) return;
-      tbody.innerHTML = "";
+    
+function renderPlanosAdmin(lista) {
+  listaPlanosAdmin = lista;
+  const tbody = document.getElementById("tbody-planos-admin");
+  if (!tbody) return;
+  tbody.innerHTML = "";
 
-      lista.forEach((p) => {
-        const vCorte = Number(p.valor_corte).toFixed(2).replace(".", ",");
-        const vCombo = p.valor_corte_barba ? ` Corte / Corte e Barba: R$ ${Number(p.valor_corte_barba).toFixed(2).replace(".", ",")}` : " (valor único)";
-        const regraLabel = p.tipo === "estreia" ? "1 uso por CNPJ" : "Uso recorrente";
-        const statusPill = p.ativo
-          ? `<span class="status-pill status-ativa">Ativo no site</span>`
-          : `<span class="status-pill status-inativa">Oculto</span>`;
+  lista.forEach((p) => {
+    const vCorte = Number(p.valor_corte).toFixed(2).replace(".", ",");
+    const vCombo = p.valor_corte_barba
+      ? ` Corte / Corte e Barba: R$ ${Number(p.valor_corte_barba).toFixed(2).replace(".", ",")}`
+      : " (valor único)";
 
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>
-            <span class="plano-pill">${escaparHtml(p.badge)}</span><br>
-            <strong>${escaparHtml(p.nome)}</strong><br>
-            <small style="color:var(--text-muted)">${escaparHtml(p.subtitulo)}</small>
-          </td>
-          <td><strong>R$ ${vCorte}</strong>${vCombo}</td>
-          <td>${regraLabel}</td>
-          <td>${statusPill}</td>
-          <td style="display: flex; gap: 6px; flex-wrap: wrap;">
-            <button class="btn-sm btn-approve" onclick="editarPlano('${p.id}')">Editar</button>
-            <button class="btn-sm btn-block" onclick="alternarStatusPlano('${p.id}', ${!p.ativo})">
-              ${p.ativo ? "Desativar" : "Ativar"}
-            </button>
-            <button class="btn-sm btn-block" style="color:#dc2626;" onclick="excluirPlano('${p.id}', '${p.nome.replace(/'/g, "\\'")}')">
-              Excluir
-            </button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
+    const regraLabel = p.tipo === "estreia" ? "1 uso por CNPJ" : "Uso recorrente";
+
+    const statusPill = p.ativo
+      ? `<span class="status-pill status-ativa">Ativo no site</span>`
+      : `<span class="status-pill status-inativa">Oculto</span>`;
+
+    const tr = document.createElement("tr");
+
+    tr.innerHTML = `
+      <td data-label="Plano">
+        <span class="plano-pill">${escaparHtml(p.badge)}</span><br>
+        <strong>${escaparHtml(p.nome)}</strong><br>
+        <small style="color:var(--text-muted)">${escaparHtml(p.subtitulo)}</small>
+      </td>
+
+      <td data-label="Valores">
+        <strong>R$ ${vCorte}</strong>${vCombo}
+      </td>
+
+      <td data-label="Regra de uso">
+        ${regraLabel}
+      </td>
+
+      <td data-label="Status">
+        ${statusPill}
+      </td>
+
+      <td data-label="Ações">
+        <div class="acoes-plano-mobile">
+          <button class="btn-sm btn-approve" onclick="editarPlano('${p.id}')">
+            Editar
+          </button>
+
+          <button class="btn-sm btn-block" onclick="alternarStatusPlano('${p.id}', ${!p.ativo})">
+            ${p.ativo ? "Desativar" : "Ativar"}
+          </button>
+
+          <button class="btn-sm btn-block" style="color:#dc2626;"
+            onclick="excluirPlano('${p.id}', '${p.nome.replace(/'/g, "\\'")}')">
+            Excluir
+          </button>
+        </div>
+      </td>
+    `;
+
+    tbody.appendChild(tr);
+  });
+}
 
     function editarPlano(id) {
       const plano = listaPlanosAdmin.find((p) => p.id === id);

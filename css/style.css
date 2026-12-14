@@ -1158,3 +1158,53 @@ input[type="password"] {
     font-size: 0.78rem;
   }
 }
+
+
+/* ==========================================
+   PAINEL ADMIN - PLANOS NO CELULAR
+   ========================================== */
+@media (max-width: 768px) {
+  #tbody-planos-admin tr {
+    display: block;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 14px;
+  }
+
+  #tbody-planos-admin td {
+    display: block;
+    width: 100%;
+    padding: 10px 6px;
+    border: none;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  #tbody-planos-admin td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  #tbody-planos-admin td:last-child {
+    border-top: 1px solid var(--border);
+    margin-top: 5px;
+  }
+
+  #tbody-planos-admin .acoes-plano-mobile {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #tbody-planos-admin .acoes-plano-mobile button {
+    flex: 1 1 auto;
+    min-height: 38px;
+  }
+}
