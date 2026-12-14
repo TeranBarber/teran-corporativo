@@ -1208,3 +1208,76 @@ input[type="password"] {
     min-height: 38px;
   }
 }
+
+
+/* ==========================================
+   PAINEL ADMIN - EMPRESAS NO CELULAR
+   ========================================== */
+@media (max-width: 768px) {
+  table:has(#tbody-empresas) {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    border: none;
+    background: transparent;
+  }
+
+  table:has(#tbody-empresas) thead {
+    display: none;
+  }
+
+  #tbody-empresas {
+    display: block;
+    width: 100%;
+  }
+
+  #tbody-empresas tr {
+    display: block;
+    width: 100%;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 16px;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+  }
+
+  #tbody-empresas td {
+    display: block !important;
+    width: 100% !important;
+    padding: 11px 4px;
+    border: none;
+    border-bottom: 1px solid #f1f5f9;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  #tbody-empresas td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 7px;
+  }
+
+  #tbody-empresas td:last-child {
+    border-bottom: none;
+    padding-top: 14px;
+  }
+
+  #tbody-empresas .acoes-empresa-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: 100%;
+  }
+
+  #tbody-empresas .acoes-empresa-mobile button {
+    width: 100%;
+    min-height: 42px;
+    white-space: normal;
+  }
+}

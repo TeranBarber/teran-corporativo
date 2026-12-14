@@ -688,55 +688,63 @@ const concluido = visitaConcluida;
 
     const tr = document.createElement("tr");
 
-    tr.innerHTML = `
-      <td>${dataFmt}</td>
+    
+tr.innerHTML = `
+  <td data-label="Empresa">
+    <strong>${escaparHtml(emp.nome_empresa)}</strong><br>
+    <small style="color:var(--text-muted)">CNPJ: ${escaparHtml(emp.cnpj || "Não inf.")}</small><br>
+    <small style="color:var(--gold); font-weight:600;">📍 ${escaparHtml(emp.endereco || "Endereço não inf.")}</small>
+    ${dataPref}
+    ${montarHtmlListaInscritos(inscritosEmpresa, emp.qtd_funcionarios)}
+  </td>
 
-      <td>
-        <strong>${escaparHtml(ag.empresas_parceiras?.nome_empresa || "-")}</strong><br>
-        <small style="color:var(--text-muted)">
-          CNPJ: ${escaparHtml(ag.empresas_parceiras?.cnpj || "-")}
-        </small><br>
-        <small style="color:var(--gold); font-weight:600;">
-          📍 ${escaparHtml(ag.empresas_parceiras?.endereco || "")}
-        </small>
-        ${montarHtmlListaInscritos(inscritosVisita, ag.qtd_funcionarios)}
-      </td>
+  <td data-label="Plano utilizado">
+    <span class="plano-pill">${escaparHtml(planoTexto)}</span><br>
+    ${flagEstreia}
+  </td>
 
-      <td>
-        <strong>${escaparHtml(ag.funcionario_nome)}</strong>
-        (${ag.qtd_funcionarios || 5} vagas)<br>
-        <small style="color:var(--text-muted)">
-          ${escaparHtml(ag.funcionario_whatsapp)}
-        </small><br>
-        <button
-          type="button"
-          class="btn-sm btn-block"
-          style="margin-top:6px; font-size:0.72rem;"
-          onclick="navigator.clipboard.writeText('${linkVisita}'); this.textContent='Link Copiado!';">
-          Copiar Link desta Visita
-        </button>
-      </td>
+  <td data-label="Atendimentos e total">
+    <strong>${emp.qtd_funcionarios} vagas</strong><br>
+    <small style="color:var(--text-muted)">${cortes30}× Corte • ${combos45}× C+B</small><br>
+    <strong style="color:var(--navy);">Total: R$ ${totalCalculado}</strong>
+  </td>
 
-      <td>${escaparHtml(ag.plano_selecionado || ag.servico || "-")}</td>
+  <td data-label="Responsável">
+    ${escaparHtml(emp.nome_responsavel || "-")}<br>
+    <small style="color:var(--text-muted)">${escaparHtml(emp.contato_whatsapp || "-")}</small>
+  </td>
 
-      <td>
-        <span class="status-pill ${concluido ? "status-ativa" : "status-pendente"}">
-          ${etapaLabel}
-        </span>
-        ${dataConclusao}
-        <div style="margin-top:8px;">${botaoAcao}</div>
-      </td>
+  <td data-label="Ciclo">
+    ${badgePacote}
+  </td>
 
-      <td>
-        <strong>R$ ${valorExibir.toFixed(2).replace(".", ",")}</strong><br>
-        <small style="color:var(--text-muted);">(${tagValor})</small>
-      </td>
-    `;
+  <td data-label="Cadastro">
+    <span class="status-pill status-${emp.status}">${escaparHtml(emp.status)}</span>
+  </td>
 
-    tbody.appendChild(tr);
+  <td data-label="Ações">
+    <div class="acoes-empresa-mobile">
+      <button class="btn-sm btn-approve"
+        onclick="ativarEmpresa('${emp.id}', '${emp.contato_whatsapp}', '${emp.nome_empresa.replace(/'/g, "\\'")}', '${emp.cnpj || ""}', '${planoTexto.replace(/'/g, "\\'")}')">
+        Ativar
+      </button>
+
+      <button class="btn-sm btn-block"
+        onclick="navigator.clipboard.writeText('${linkEquipeEmp}'); this.textContent='Link Copiado!';">
+        Copiar Link Equipe
+      </button>
+
+      <button class="btn-sm btn-block"
+        onclick="desativarEmpresa('${emp.id}')">
+        Pausar
+      </button>
+    </div>
+  </td>
+`;
+
+tbody.appendChild(tr);
   });
 }
-
 
 async function finalizarVisita(agendamentoId) {
   const confirmar = confirm(
