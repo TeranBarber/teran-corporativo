@@ -242,6 +242,10 @@ document.getElementById("form-agendamento").addEventListener("submit", async (e)
   btnConfirmarAgendamento.disabled = true;
   btnConfirmarAgendamento.textContent = "Registrando visita...";
 
+  const valorFinalSeguro = Number.isFinite(Number(dadosAgendamentoValidado.valor_final))
+    ? Number(dadosAgendamentoValidado.valor_final)
+    : 0;
+
   const { data: agendamentoCriado, error } = await supabaseClient
     .from("agendamentos_corporativos")
     .insert([
