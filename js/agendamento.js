@@ -190,6 +190,7 @@ btnVerificarPreco.addEventListener("click", async () => {
 
   const valorUnitario = parseFloat(opt.getAttribute("data-unit")) || 30;
   const valorEstimadoData = valorUnitario * qtd;
+  const valorOriginalData = valorUnitario * qtd;
 
   dadosAgendamentoValidado = {
     empresa_id: empresaInfo.id,
@@ -242,28 +243,35 @@ document.getElementById("form-agendamento").addEventListener("submit", async (e)
   btnConfirmarAgendamento.disabled = true;
   btnConfirmarAgendamento.textContent = "Registrando visita...";
 
-  const valorFinalSeguro = Number.isFinite(Number(dadosAgendamentoValidado.valor_final))
-    ? Number(dadosAgendamentoValidado.valor_final)
-    : 0;
+  
+const valorFinalSeguro = Number.isFinite(Number(dadosAgendamentoValidado.valor_final))
+  ? Number(dadosAgendamentoValidado.valor_final)
+  : 0;
 
-  const { data: agendamentoCriado, error } = await supabaseClient
-    .from("agendamentos_corporativos")
-    .insert([
-      {
-        empresa_id: dadosAgendamentoValidado.empresa_id,
-        funcionario_nome: dadosAgendamentoValidado.responsavel,
-        funcionario_whatsapp: dadosAgendamentoValidado.whatsapp,
-        servico: dadosAgendamentoValidado.plano,
-        qtd_funcionarios: dadosAgendamentoValidado.qtd_funcionarios,
-        plano_selecionado: dadosAgendamentoValidado.plano,
-        data_horario: dataHorarioISO,
-        regra_aplicada: "fidelizacao_3_datas",
-        numero_visita: dadosAgendamentoValidado.numero_visita,
-        valor_final: dadosAgendamentoValidado.valor_final
-      }
-    ])
-    .select()
-    .single();
+const valorOriginalSeguro = Number.isFinite(Number(dadosAgendamentoValidado.valor_original))
+  ? Number(dadosAgendamentoValidado.valor_original)
+  : valorFinalSeguro;
+
+const { data: agendamentoCriado, error } = await supabaseClient
+  .from("agendamentos_corporativos")
+  .insert([
+    {
+      empresa_id: dadosAgendamentoValidado.empresa_id,
+      funcionario_nome: dadosAgendamentoValidado.responsavel,
+      funcionario_whatsapp: dadosAgendamentoValidado.whatsapp,
+      servico: dadosAgendamentoValidado.plano,
+      qtd_funcionarios: dadosAgendamentoValidado.qtd_funcionarios,
+      plano_selecionado: dadosAgendamentoValidado.plano,
+      data_horario: dataHorarioISO,
+      regra_aplicada: "fidelizacao_3_datas",
+      numero_visita: dadosAgendamentoValidado.numero_visita,
+      valor_original: valorOriginalSeguro,
+      valor_final: valorFinalSeguro
+    }
+  ])
+  .select()
+  .single();
+
 
   if (error || !agendamentoCriado) {
     btnConfirmarAgendamento.disabled = false;
