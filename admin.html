@@ -298,18 +298,38 @@
     }
 
     async function checkAuth() {
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (session) {
-        loginSection.classList.add("hidden");
-        dashboardSection.classList.remove("hidden");
-        btnLogout.classList.remove("hidden");
-        carregarDados();
-      } else {
-        loginSection.classList.remove("hidden");
-        dashboardSection.classList.add("hidden");
-        btnLogout.classList.add("hidden");
-      }
-    }
+  const { data: { session } } = await supabaseClient.auth.getSession();
+
+  if (!session) {
+    loginSection.classList.remove("hidden");
+    dashboardSection.classList.add("hidden");
+    btnLogout.classList.add("hidden");
+    return;
+  }
+
+  const { data: souAdmin, error } = await supabaseClient
+    .rpc("verificar_admin_teran");
+
+  if (error || souAdmin !== true) {
+    await supabaseClient.auth.signOut();
+
+    loginSection.classList.remove("hidden");
+    dashboardSection.classList.add("hidden");
+    btnLogout.classList.add("hidden");
+
+    const loginMsg = document.getElementById("login-msg");
+    loginMsg.textContent = "Acesso negado. Esta conta não possui autorização administrativa.";
+    loginMsg.className = "feedback-msg error";
+    loginMsg.classList.remove("hidden");
+    return;
+  }
+
+  loginSection.classList.add("hidden");
+  dashboardSection.classList.remove("hidden");
+  btnLogout.classList.remove("hidden");
+
+  carregarDados();
+}
 
     document.getElementById("form-login").addEventListener("submit", async (e) => {
       e.preventDefault();

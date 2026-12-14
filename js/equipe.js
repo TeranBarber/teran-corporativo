@@ -241,21 +241,24 @@ formInscricao?.addEventListener("submit", async (e) => {
   btnEnviar.disabled = true;
   btnEnviar.textContent = "Confirmando vaga e gerando QR Code...";
 
-  const { data: inscricaoCriada, error } = await supabaseClient
-    .from("inscricoes_funcionarios")
-    .insert([
-      {
-        empresa_id: empresaId,
-        agendamento_id: visitaId || null,
-        nome_funcionario: nome,
-        whatsapp_funcionario: whatsappLimpo,
-        servico_escolhido: servico,
-        valor_servico: valor,
-        atendimento_concluido: false
-      }
-    ])
-    .select()
-    .single();
+  const { data: inscricaoId, error } = await supabaseClient
+  .rpc("cadastrar_funcionario_corporativo", {
+    p_empresa_id: empresaId,
+    p_agendamento_id: visitaId || null,
+    p_nome: nome,
+    p_whatsapp: whatsappLimpo,
+    p_servico: servico,
+    p_valor: valor
+  });
+
+const inscricaoCriada = inscricaoId
+  ? {
+      id: inscricaoId,
+      nome_funcionario: nome,
+      servico_escolhido: servico,
+      valor_servico: valor
+    }
+  : null;
 
   btnEnviar.disabled = false;
   btnEnviar.textContent = "Confirmar Minha Vaga e Gerar QR Code";
