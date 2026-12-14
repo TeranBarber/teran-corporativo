@@ -452,80 +452,131 @@ async function carregarDados() {
       `;
     }
 
-    function renderEmpresas(lista) {
-      const tbody = document.getElementById("tbody-empresas");
-      tbody.innerHTML = "";
+function renderEmpresas(lista) {
+  const tbody = document.getElementById("tbody-empresas");
+  tbody.innerHTML = "";
 
-      document.getElementById("stat-ativas").textContent = lista.filter(e => e.status === "ativa").length;
-      document.getElementById("stat-pendentes").textContent = lista.filter(e => e.status === "pendente").length;
+  document.getElementById("stat-ativas").textContent =
+    lista.filter(e => e.status === "ativa").length;
 
-      lista.forEach((emp) => {
-        const visitasFeitas = emp.visitas_realizadas || 0;
-        const limiteVisitas = emp.datas_agendadas_limite || 3;
-        const encerrado = emp.pacote_encerrado || visitasFeitas >= limiteVisitas;
+  document.getElementById("stat-pendentes").textContent =
+    lista.filter(e => e.status === "pendente").length;
 
-        const inscritosEmpresa = todasInscricoes.filter((i) => i.empresa_id === emp.id);
-        const totalInscritosValor = inscritosEmpresa.reduce((acc, i) => acc + (Number(i.valor_servico) || 0), 0);
+  lista.forEach((emp) => {
+    const cicloAtual =
+      listaCiclosAdmin.find(c => c.id === emp.ciclo_ativo_id) ||
+      listaCiclosAdmin.find(
+        c => c.empresa_id === emp.id && c.status === "aberto"
+      );
 
-        const cortes30 = emp.qtd_cortes_30 || 0;
-        const combos45 = emp.qtd_corte_barba_45 || 0;
-        const totalFechadoManual = cortes30 * 30 + combos45 * 45;
-        const totalExibido = totalFechadoManual > 0 ? totalFechadoManual : totalInscritosValor;
-        const totalCalculado = totalExibido.toFixed(2).replace(".", ",");
+    const visitasFeitas = Number(cicloAtual?.visitas_realizadas || 0);
+    const limiteVisitas = Number(cicloAtual?.limite_visitas || 0);
 
-        const planoTexto = emp.plano_escolhido || (emp.usou_plano_estreia ? "Plano Estreia" : "Plano Essencial");
-        const flagEstreia = emp.usou_plano_estreia
-          ? `<span class="status-pill status-pendente">Usou Estreia</span>`
-          : `<span class="status-pill status-ativa">Estreia Disponível</span>`;
+    let badgePacote;
 
-        const dataPref = emp.data_horario_preferencial
-          ? `<br><small style="color:var(--navy);">📅 1ª Visita: ${new Date(emp.data_horario_preferencial).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</small>`
-          : "";
-
-        const badgePacote = encerrado
-          ? `<span class="status-pill status-inativa">Encerrado (${visitasFeitas}/${limiteVisitas})</span>`
-          : `<span class="status-pill status-pendente">Em andamento (${visitasFeitas}/${limiteVisitas})</span>`;
-
-        const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
-        const linkEquipeEmp = `${baseUrl}equipe.html?empresa=${emp.id}`;
-
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>
-            <strong>${escaparHtml(emp.nome_empresa)}</strong><br>
-            <small style="color:var(--text-muted)">CNPJ: ${escaparHtml(emp.cnpj || "Não inf.")}</small><br>
-            <small style="color:var(--gold); font-weight:600;">📍 ${escaparHtml(emp.endereco || "Endereço não inf.")}</small>
-            ${dataPref}
-            ${montarHtmlListaInscritos(inscritosEmpresa, emp.qtd_funcionarios)}
-          </td>
-          <td>
-            <span class="plano-pill">${escaparHtml(planoTexto)}</span><br>
-            ${flagEstreia}
-          </td>
-          <td>
-            <strong>${emp.qtd_funcionarios} vagas</strong><br>
-            <small style="color:var(--text-muted)">${cortes30}× Corte • ${combos45}× C+B</small><br>
-            <strong style="color:var(--navy);">Total: R$ ${totalCalculado}</strong>
-          </td>
-          <td>${escaparHtml(emp.nome_responsavel)}<br><small style="color:var(--text-muted)">${escaparHtml(emp.contato_whatsapp)}</small></td>
-          <td>
-            ${badgePacote}<br>
-            <button class="btn-sm btn-block" style="margin-top:6px; font-size:0.72rem;" onclick="registrarFechamentoPacote('${emp.id}', '${emp.nome_empresa.replace(/'/g, "\\'")}', ${cortes30}, ${combos45})">
-              Lançar Cortes / Fechar
-            </button>
-          </td>
-          <td><span class="status-pill status-${emp.status}">${emp.status}</span></td>
-          <td style="display:flex; flex-direction:column; gap:6px;">
-            <button class="btn-sm btn-approve" onclick="ativarEmpresa('${emp.id}', '${emp.contato_whatsapp}', '${emp.nome_empresa.replace(/'/g, "\\'")}', '${emp.cnpj || ""}', '${planoTexto.replace(/'/g, "\\'")}')">Ativar</button>
-            <button class="btn-sm btn-block" onclick="navigator.clipboard.writeText('${linkEquipeEmp}'); this.textContent='Link Copiado!';">Copiar Link Equipe</button>
-            <button class="btn-sm btn-block" onclick="desativarEmpresa('${emp.id}')">Pausar</button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
+    if (cicloAtual?.status === "encerrado") {
+      badgePacote = `<span class="status-pill status-inativa">Ciclo encerrado (${visitasFeitas}/${limiteVisitas})</span>`;
+    } else if (cicloAtual?.status === "aberto") {
+      badgePacote = `<span class="status-pill status-pendente">Em andamento (${visitasFeitas}/${limiteVisitas})</span>`;
+    } else {
+      badgePacote = `<span class="status-pill status-pendente">Sem ciclo ativo</span>`;
     }
 
-    
+    const inscritosEmpresa = todasInscricoes.filter(
+      i => i.empresa_id === emp.id
+    );
+
+    const totalInscritosValor = inscritosEmpresa.reduce(
+      (acc, i) => acc + (Number(i.valor_servico) || 0),
+      0
+    );
+
+    const cortes30 = emp.qtd_cortes_30 || 0;
+    const combos45 = emp.qtd_corte_barba_45 || 0;
+
+    const totalFechadoManual = cortes30 * 30 + combos45 * 45;
+
+    const totalExibido = totalFechadoManual > 0
+      ? totalFechadoManual
+      : totalInscritosValor;
+
+    const totalCalculado = totalExibido.toFixed(2).replace(".", ",");
+
+    const planoTexto = emp.plano_escolhido ||
+      (emp.usou_plano_estreia ? "Plano Estreia" : "Plano Essencial");
+
+    const flagEstreia = emp.usou_plano_estreia
+      ? `<span class="status-pill status-pendente">Usou Estreia</span>`
+      : `<span class="status-pill status-ativa">Estreia Disponível</span>`;
+
+    const dataPref = emp.data_horario_preferencial
+      ? `<br><small style="color:var(--navy);">📅 1ª Visita: ${new Date(emp.data_horario_preferencial).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</small>`
+      : "";
+
+    const baseUrl = window.location.href.substring(
+      0,
+      window.location.href.lastIndexOf("/") + 1
+    );
+
+    const linkEquipeEmp = `${baseUrl}equipe.html?empresa=${emp.id}`;
+
+    const tr = document.createElement("tr");
+
+    tr.innerHTML = `
+      <td>
+        <strong>${escaparHtml(emp.nome_empresa)}</strong><br>
+        <small style="color:var(--text-muted)">CNPJ: ${escaparHtml(emp.cnpj || "Não inf.")}</small><br>
+        <small style="color:var(--gold); font-weight:600;">📍 ${escaparHtml(emp.endereco || "Endereço não inf.")}</small>
+        ${dataPref}
+        ${montarHtmlListaInscritos(inscritosEmpresa, emp.qtd_funcionarios)}
+      </td>
+
+      <td>
+        <span class="plano-pill">${escaparHtml(planoTexto)}</span><br>
+        ${flagEstreia}
+      </td>
+
+      <td>
+        <strong>${emp.qtd_funcionarios} vagas</strong><br>
+        <small style="color:var(--text-muted)">${cortes30}× Corte • ${combos45}× C+B</small><br>
+        <strong style="color:var(--navy);">Total: R$ ${totalCalculado}</strong>
+      </td>
+
+      <td>
+        ${escaparHtml(emp.nome_responsavel || "-")}<br>
+        <small style="color:var(--text-muted)">${escaparHtml(emp.contato_whatsapp || "-")}</small>
+      </td>
+
+      <td>
+        ${badgePacote}
+      </td>
+
+      <td>
+        <span class="status-pill status-${emp.status}">${escaparHtml(emp.status)}</span>
+      </td>
+
+      <td style="display:flex; flex-direction:column; gap:6px;">
+        <button class="btn-sm btn-approve"
+          onclick="ativarEmpresa('${emp.id}', '${emp.contato_whatsapp}', '${emp.nome_empresa.replace(/'/g, "\\'")}', '${emp.cnpj || ""}', '${planoTexto.replace(/'/g, "\\'")}')">
+          Ativar
+        </button>
+
+        <button class="btn-sm btn-block"
+          onclick="navigator.clipboard.writeText('${linkEquipeEmp}'); this.textContent='Link Copiado!';">
+          Copiar Link Equipe
+        </button>
+
+        <button class="btn-sm btn-block"
+          onclick="desativarEmpresa('${emp.id}')">
+          Pausar
+        </button>
+      </td>
+    `;
+
+    tbody.appendChild(tr);
+  });
+}
+
 function renderAgendamentos(lista) {
   const tbody = document.getElementById("tbody-agendamentos");
   tbody.innerHTML = "";
@@ -564,23 +615,26 @@ function renderAgendamentos(lista) {
     );
 
     const limiteVisitas = ciclo?.limite_visitas || 3;
+    const visitasFeitas = ciclo?.visitas_realizadas || 0;
+    const proximaVisita = visitasFeitas + 1;
+    const cicloEncerrado = ciclo?.status === "encerrado";
 
-    const etapaLabel = ag.numero_visita
-      ? `Visita ${ag.numero_visita}/${limiteVisitas}`
+    const etapaLabel = ag.ciclo_id
+      ? `Visitas ${visitasFeitas}/${limiteVisitas}`
       : "Visita sem ciclo";
 
-    const concluido = ag.status === "concluido" || !!ag.concluido_em;
+    const concluido = cicloEncerrado;
 
     const botaoAcao = ag.ciclo_id && !concluido
-      ? `<button
-           type="button"
-           class="btn-sm btn-approve"
-           onclick="finalizarVisita('${ag.id}')">
-           Finalizar visita ${ag.numero_visita || ""} de ${limiteVisitas}
-         </button>`
-      : concluido
-        ? `<span class="status-pill status-ativa">Concluída</span>`
-        : `<span class="status-pill status-pendente">Registro antigo</span>`;
+  ? `<button
+       type="button"
+       class="btn-sm btn-approve"
+       onclick="finalizarVisita('${ag.id}')">
+       Finalizar visita ${proximaVisita} de ${limiteVisitas}
+     </button>`
+  : concluido
+    ? `<span class="status-pill status-ativa">Ciclo concluído</span>`
+    : `<span class="status-pill status-pendente">Registro antigo</span>`;
 
     const dataConclusao = ag.concluido_em
       ? `<br><small style="color:var(--text-muted)">Concluída em: ${new Date(ag.concluido_em).toLocaleString("pt-BR")}</small>`
