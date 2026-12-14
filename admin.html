@@ -356,41 +356,77 @@
     document.getElementById("btn-refresh").addEventListener("click", carregarDados);
 
     
+
 async function carregarDados() {
-  const [
-    { data: empresas, error: erroEmpresas },
-    { data: agendamentos, error: erroAgendamentos },
-    { data: planos },
-    { data: inscricoes },
-    { data: ciclos, error: erroCiclos }
-  ] = await Promise.all([
-    supabaseClient.from("empresas_parceiras").select("*").order("created_at", { ascending: false }),
-    supabaseClient.from("agendamentos_corporativos").select("*, empresas_parceiras(nome_empresa, cnpj, endereco)").order("data_horario", { ascending: false }).limit(30),
-    supabaseClient.from("planos_corporativos").select("*").order("ordem", { ascending: true }),
-    supabaseClient.from("inscricoes_funcionarios").select("*").order("criado_em", { ascending: true }),
-    supabaseClient.from("ciclos_corporativos").select("*")
-  ]);
+  try {
+    const [
+      { data: empresas, error: erroEmpresas },
+      { data: agendamentos, error: erroAgendamentos },
+      { data: planos, error: erroPlanos },
+      { data: inscricoes, error: erroInscricoes },
+      { data: ciclos, error: erroCiclos }
+    ] = await Promise.all([
+      supabaseClient
+        .from("empresas_parceiras")
+        .select("*")
+        .order("created_at", { ascending: false }),
 
-  if (erroEmpresas || erroAgendamentos || erroCiclos) {
-    console.error("Erro ao carregar dados:", {
-      erroEmpresas,
-      erroAgendamentos,
-      erroCiclos
-    });
-    alert("Erro ao carregar dados do painel. Verifique o console.");
-    return;
+      supabaseClient
+        .from("agendamentos_corporativos")
+        .select("*, empresas_parceiras(nome_empresa, cnpj, endereco)")
+        .order("data_horario", { ascending: false })
+        .limit(30),
+
+      supabaseClient
+        .from("planos_corporativos")
+        .select("*")
+        .order("ordem", { ascending: true }),
+
+      supabaseClient
+        .from("inscricoes_funcionarios")
+        .select("*")
+        .order("criado_em", { ascending: true }),
+
+      supabaseClient
+        .from("ciclos_corporativos")
+        .select("*")
+    ]);
+
+    const erros = {
+      empresas: erroEmpresas,
+      agendamentos: erroAgendamentos,
+      planos: erroPlanos,
+      inscricoes: erroInscricoes,
+      ciclos: erroCiclos
+    };
+
+    const falhas = Object.entries(erros)
+      .filter(([_, erro]) => erro)
+      .map(([nome, erro]) => `${nome}: ${erro.message}`);
+
+    if (falhas.length > 0) {
+      console.error("Erros ao carregar painel:", erros);
+      alert("Erro ao carregar dados:\n" + falhas.join("\n"));
+      return;
+    }
+
+    todasInscricoes = inscricoes || [];
+    listaCiclosAdmin = ciclos || [];
+
+    renderEmpresas(empresas || []);
+    renderAgendamentos(agendamentos || []);
+    renderPlanosAdmin(planos || []);
+
+    await Promise.all([
+      carregarFotosAdmin(),
+      carregarHorariosAdmin()
+    ]);
+
+  } catch (erro) {
+    console.error("Erro inesperado ao carregar painel:", erro);
+    alert("Ocorreu um erro inesperado ao carregar o painel.");
   }
-
-  todasInscricoes = inscricoes || [];
-  listaCiclosAdmin = ciclos || [];
-
-  renderEmpresas(empresas || []);
-  renderAgendamentos(agendamentos || []);
-  renderPlanosAdmin(planos || []);
-  carregarFotosAdmin();
-  carregarHorariosAdmin();
 }
-
     function montarHtmlListaInscritos(listaIns, totalReservado) {
       if (!listaIns || listaIns.length === 0) {
         return `<small style="color:var(--text-muted); display:block; margin-top:4px;">Nenhum funcionário inscrito pelo link ainda.</small>`;
