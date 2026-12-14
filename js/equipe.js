@@ -20,11 +20,14 @@ const inputZap = document.getElementById("func_zap_inscricao");
 const btnEnviar = document.getElementById("btn-enviar-inscricao");
 const msgInscricao = document.getElementById("msg-inscricao-funcionario");
 
+const areaQrEl = document.getElementById("area-qrcode-funcionario");
+const qrcodeCanvasEl = document.getElementById("qrcode-canvas");
+const resumoQrEl = document.getElementById("resumo-qr-funcionario");
+
 let dadosEmpresaAtual = null;
 let dadosVisitaAtual = null;
 let limiteVagasAtual = 5;
 
-// Máscara simples de WhatsApp
 inputZap?.addEventListener("input", (e) => {
   let v = e.target.value.replace(/\D/g, "").slice(0, 11);
   if (v.length > 6) {
@@ -49,47 +52,66 @@ function formatarDataHoraBR(isoStr) {
 }
 
 async function carregarOpcoesServico(empresa) {
-  selectServico.innerHTML = "";
+  selectServico.innerHTML = '<option value="">Selecione seu plano / serviço...</option>';
 
   const isEstreia =
     empresa.usou_plano_estreia === true ||
     /estreia/i.test(empresa.plano_escolhido || "");
 
-  const { data: planos } = await supabaseClient
+  let { data: planos } = await supabaseClient
     .from("planos_corporativos")
     .select("*")
     .eq("ativo", true)
     .order("ordem", { ascending: true });
 
-  const planoRef =
-    (planos && planos.find((p) => (isEstreia ? p.tipo === "estreia" : p.tipo !== "estreia"))) ||
-    (planos && planos[0]) || {
-      nome: isEstreia ? "Plano Estreia" : "Plano Essencial",
-      valor_corte: 30,
-      valor_corte_barba: null
-    };
-
-  const valorCorte = Number(planoRef.valor_corte) || 30;
-  const vCorteFmt = valorCorte.toFixed(2).replace(".", ",");
-  const nomePlano = isEstreia ? "Plano Estreia" : planoRef.nome || "Plano Essencial";
-
-  const optCorte = document.createElement("option");
-  optCorte.value = `${nomePlano} — Corte (R$ ${vCorteFmt})`;
-  optCorte.setAttribute("data-valor", String(valorCorte));
-  optCorte.textContent = optCorte.value;
-  selectServico.appendChild(optCorte);
-
-  if (!isEstreia && planoRef.valor_corte_barba && Number(planoRef.valor_corte_barba) > 0) {
-    const valorCombo = Number(planoRef.valor_corte_barba);
-    const vComboFmt = valorCombo.toFixed(2).replace(".", ",");
-
-    const optCombo = document.createElement("option");
-    optCombo.value = `${nomePlano} — Corte e Barba (R$ ${vComboFmt})`;
-    optCombo.setAttribute("data-valor", String(valorCombo));
-    optCombo.textContent = optCombo.value;
-    selectServico.appendChild(optCombo);
+  if (!planos || planos.length === 0) {
+    planos = [
+      {
+        nome: isEstreia ? "Plano Estreia" : "Plano Essencial",
+        tipo: isEstreia ? "estreia" : "essencial",
+        valor_corte: isEstreia ? 10 : 30,
+        valor_corte_barba: isEstreia ? null : 45
+      }
+    ];
   }
+
+  // Se o CNPJ já usou o plano de estreia, oculta planos do tipo "estreia"
+  const planosDisponiveis = isEstreia
+    ? planos.filter((p) => p.tipo !== "estreia" && !/estreia/i.test(p.nome || ""))
+    : planos;
+
+  const listaFinal = planosDisponiveis.length > 0 ? planosDisponiveis : planos;
+
+  listaFinal.forEach((plano) => {
+    const nomePlano = plano.nome || "Plano Corporativo";
+    const valorCorte = Number(plano.valor_corte) || 0;
+    const vCorteFmt = valorCorte.toFixed(2).replace(".", ",");
+    const temCombo = plano.valor_corte_barba && Number(plano.valor_corte_barba) > 0;
+
+    if (temCombo) {
+      const optCorte = document.createElement("option");
+      optCorte.value = `${nomePlano} — Corte (R$ ${vCorteFmt})`;
+      optCorte.setAttribute("data-valor", String(valorCorte));
+      optCorte.textContent = optCorte.value;
+      selectServico.appendChild(optCorte);
+
+      const valorCombo = Number(plano.valor_corte_barba);
+      const vComboFmt = valorCombo.toFixed(2).replace(".", ",");
+      const optCombo = document.createElement("option");
+      optCombo.value = `${nomePlano} — Corte e Barba (R$ ${vComboFmt})`;
+      optCombo.setAttribute("data-valor", String(valorCombo));
+      optCombo.textContent = optCombo.value;
+      selectServico.appendChild(optCombo);
+    } else {
+      const optUnico = document.createElement("option");
+      optUnico.value = `${nomePlano} — R$ ${vCorteFmt}`;
+      optUnico.setAttribute("data-valor", String(valorCorte));
+      optUnico.textContent = optUnico.value;
+      selectServico.appendChild(optUnico);
+    }
+  });
 }
+
 async function atualizarContagemVagas() {
   let query = supabaseClient
     .from("inscricoes_funcionarios")
@@ -119,6 +141,31 @@ async function atualizarContagemVagas() {
     avisoLotadoEl.classList.add("hidden");
     formInscricao.classList.remove("hidden");
   }
+}
+
+function renderizarQrCodeInscricao(inscricaoCriada) {
+  if (!areaQrEl || !qrcodeCanvasEl) return;
+
+  const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
+  const urlCheckin = `${baseUrl}checkin.html?inscricao=${encodeURIComponent(inscricaoCriada.id)}`;
+
+  qrcodeCanvasEl.innerHTML = "";
+  if (typeof QRCode !== "undefined") {
+    new QRCode(qrcodeCanvasEl, {
+      text: urlCheckin,
+      width: 210,
+      height: 210,
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  }
+
+  const valorFmt = (Number(inscricaoCriada.valor_servico) || 0).toFixed(2).replace(".", ",");
+  resumoQrEl.innerHTML = `
+    <strong>Funcionário:</strong> ${inscricaoCriada.nome_funcionario}<br>
+    <strong>Empresa:</strong> ${dadosEmpresaAtual?.nome_empresa || ""}<br>
+    <strong>Plano / Serviço:</strong> ${inscricaoCriada.servico_escolhido} (R$ ${valorFmt})
+  `;
+  areaQrEl.classList.remove("hidden");
 }
 
 async function inicializarPaginaEquipe() {
@@ -181,20 +228,20 @@ formInscricao?.addEventListener("submit", async (e) => {
   const nome = document.getElementById("func_nome_inscricao").value.trim();
   const whatsappLimpo = inputZap.value.replace(/\D/g, "");
   const opt = selectServico.options[selectServico.selectedIndex];
-  const servico = opt.value;
-  const valor = parseFloat(opt.getAttribute("data-valor")) || 0;
+  const servico = opt?.value || "";
+  const valor = parseFloat(opt?.getAttribute("data-valor")) || 0;
 
-  if (nome.length < 3 || whatsappLimpo.length < 10) {
-    msgInscricao.textContent = "Informe seu nome completo e um número de WhatsApp válido com DDD.";
+  if (nome.length < 3 || whatsappLimpo.length < 10 || !servico) {
+    msgInscricao.textContent = "Preencha seu nome completo, WhatsApp com DDD e escolha um plano/serviço.";
     msgInscricao.className = "feedback-msg error";
     msgInscricao.classList.remove("hidden");
     return;
   }
 
   btnEnviar.disabled = true;
-  btnEnviar.textContent = "Confirmando vaga...";
+  btnEnviar.textContent = "Confirmando vaga e gerando QR Code...";
 
-  const { error } = await supabaseClient
+  const { data: inscricaoCriada, error } = await supabaseClient
     .from("inscricoes_funcionarios")
     .insert([
       {
@@ -203,16 +250,19 @@ formInscricao?.addEventListener("submit", async (e) => {
         nome_funcionario: nome,
         whatsapp_funcionario: whatsappLimpo,
         servico_escolhido: servico,
-        valor_servico: valor
+        valor_servico: valor,
+        atendimento_concluido: false
       }
-    ]);
+    ])
+    .select()
+    .single();
 
   btnEnviar.disabled = false;
-  btnEnviar.textContent = "Confirmar Minha Vaga";
+  btnEnviar.textContent = "Confirmar Minha Vaga e Gerar QR Code";
 
-  if (error) {
+  if (error || !inscricaoCriada) {
     console.error("Erro na inscrição:", error);
-    msgInscricao.textContent = error.message.includes("idx_inscricao_unica_celular")
+    msgInscricao.textContent = error?.message?.includes("idx_inscricao_unica_celular")
       ? "Este número de WhatsApp já está inscrito nesta visita."
       : "Não foi possível registrar sua vaga. Tente novamente.";
     msgInscricao.className = "feedback-msg error";
@@ -225,11 +275,12 @@ formInscricao?.addEventListener("submit", async (e) => {
 
   msgInscricao.innerHTML = `
     <strong>Vaga confirmada com sucesso, ${nome}!</strong><br>
-    Serviço selecionado: <strong>${servico}</strong>.<br>
-    Seu nome já está na lista da barbearia para o atendimento na empresa.
+    Plano / Serviço escolhido: <strong>${servico}</strong>.
   `;
   msgInscricao.className = "feedback-msg success";
   msgInscricao.classList.remove("hidden");
+
+  renderizarQrCodeInscricao(inscricaoCriada);
 });
 
 inicializarPaginaEquipe();

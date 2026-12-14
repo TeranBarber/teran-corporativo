@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
   <header class="navbar">
@@ -37,7 +38,7 @@
         <span class="plan-badge" id="badge-plano-equipe">ATENDIMENTO NA EMPRESA</span>
         <h2 id="titulo-empresa-equipe" style="margin-top: 10px;">Empresa Parceira</h2>
         <p class="form-desc" id="subtitulo-visita-equipe">
-          Preencha seus dados abaixo para reservar sua vaga e escolher o serviço desejado.
+          Preencha seus dados abaixo para reservar sua vaga e escolher o plano/serviço desejado.
         </p>
 
         <!-- Barra de Vagas Disponíveis -->
@@ -68,18 +69,28 @@
           </div>
 
           <div class="form-group">
-            <label for="func_servico_inscricao">Escolha seu Serviço / Plano *</label>
+            <label for="func_servico_inscricao">Escolha seu Plano / Serviço *</label>
             <select id="func_servico_inscricao" required>
               <option value="">Carregando opções...</option>
             </select>
           </div>
 
           <button type="submit" id="btn-enviar-inscricao" class="btn-primary" style="width: 100%; margin-top: 8px;">
-            Confirmar Minha Vaga
+            Confirmar Minha Vaga e Gerar QR Code
           </button>
         </form>
 
         <div id="msg-inscricao-funcionario" class="feedback-msg hidden" style="margin-top: 16px;"></div>
+
+        <!-- QR Code gerado após confirmação -->
+        <div id="area-qrcode-funcionario" class="hidden" style="margin-top: 18px; padding: 18px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; text-align: center; color: #0f172a;">
+          <strong style="display: block; font-size: 1rem; margin-bottom: 6px;">Seu QR Code de Atendimento</strong>
+          <p style="font-size: 0.85rem; color: #475569; margin: 0 0 14px;">
+            Apresente este QR Code para o barbeiro ler com a câmera na hora do atendimento.
+          </p>
+          <div id="qrcode-canvas" style="display: flex; justify-content: center; margin: 10px 0;"></div>
+          <div id="resumo-qr-funcionario" style="margin-top: 12px; font-size: 0.85rem; line-height: 1.5; color: #334155;"></div>
+        </div>
       </div>
     </section>
   </main>

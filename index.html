@@ -89,7 +89,7 @@
         <!-- ABA 1: CADASTRO DA EMPRESA -->
         <form id="form-empresa" class="tab-content active">
           <h2>Plano de Fidelização</h2>
-          <p class="form-desc">3 datas agendadas na empresa. Pagamento total realizado ao final do pacote.</p>
+          <p class="form-desc">3 datas agendadas na empresa. Cada colaborador escolhe seu plano/serviço no link da equipe.</p>
 
           <div class="form-group">
             <label for="nome_empresa">Nome da Empresa *</label>
@@ -107,7 +107,7 @@
             <div id="aviso-estreia-usado" class="alert-box hidden">
               <strong>Este CNPJ já utilizou o Plano Estreia.</strong>
               <p id="texto-estreia-usado">
-                O benefício do Plano Estreia já foi utilizado para este CNPJ. Selecionamos o Plano Bronze (R$ 30 corte / R$ 45 corte e barba por pessoa).
+                O benefício do Plano Estreia já foi utilizado para este CNPJ. Os colaboradores poderão escolher entre os demais planos ativos no link da equipe.
               </p>
             </div>
 
@@ -140,16 +140,6 @@
             <div class="form-group">
               <label for="contato_whatsapp">WhatsApp para Contato *</label>
               <input type="tel" id="contato_whatsapp" placeholder="(21) 99999-9999" required />
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="plano_selecionado">Modalidade / Pacote *</label>
-            <select id="plano_selecionado" required>
-              <option value="">Carregando...</option>
-            </select>
-            <div id="resumo-mensalidade" style="margin-top: 8px; padding: 10px 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.84rem; line-height: 1.5; color: #0f172a;">
-              Calculando estimativa do pacote...
             </div>
           </div>
 
@@ -200,16 +190,6 @@
             </div>
           </div>
 
-          <div class="form-group">
-            <label for="ag_plano">Serviço Predominante na Data *</label>
-            <select id="ag_plano" required>
-              <option value="">Carregando planos...</option>
-            </select>
-            <div id="resumo-agendamento" style="margin-top: 8px; padding: 12px 14px; background: #fdf8ec; border: 1px solid #e2c887; border-radius: 12px; font-size: 0.85rem; line-height: 1.55; color: #0f172a;">
-              Calculando estimativa da visita...
-            </div>
-          </div>
-
           <div class="form-row">
             <div class="form-group">
               <label for="data_agendamento">Data da Visita *</label>
@@ -226,12 +206,12 @@
           <!-- CAIXA DE STATUS DO PACOTE -->
           <div id="box-preco" class="price-preview hidden">
             <span id="badge-regra" class="price-tag">Plano de Fidelização (3 Datas)</span>
-            <div class="price-value" id="valor-calculado">R$ 150,00</div>
+            <div class="price-value" id="valor-calculado">Escolha individual na equipe</div>
             <small id="detalhe-empresa"></small>
           </div>
 
           <div class="btn-group-col">
-            <button type="button" id="btn-verificar-preco" class="btn-primary">Agendar Serviço</button>
+            <button type="button" id="btn-verificar-preco" class="btn-primary">Verificar Data do Pacote</button>
             <button type="submit" id="btn-confirmar-agendamento" class="btn-primary hidden">
               Confirmar Data no WhatsApp
             </button>

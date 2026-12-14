@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Check-in do Atendimento | Teran Corporativo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="brand-group">
+        <img src="assets/logo-teran.jpg" alt="Logo Teran Barber Studio" class="brand-logo" />
+        <div class="logo">
+          <strong>TERAN</strong> <span>CHECK-IN</span>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <a href="admin.html" class="btn-main-site">Painel Admin ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="max-width: 540px; padding-top: 32px; padding-bottom: 48px;">
+    <section class="form-card">
+      <div id="loading-checkin" style="text-align: center; padding: 20px 0; color: var(--text-muted);">
+        Buscando dados do QR Code...
+      </div>
+
+      <div id="erro-checkin" class="feedback-msg error hidden"></div>
+
+      <div id="detalhes-checkin" class="hidden">
+        <span class="plan-badge" id="status-badge-checkin">AGUARDANDO ATENDIMENTO</span>
+        <h2 id="nome-func-checkin" style="margin-top: 10px;">—</h2>
+        <p class="form-desc" id="empresa-func-checkin">—</p>
+
+        <div style="margin: 16px 0; padding: 14px 16px; background: #fdf8ec; border: 1px solid #e2c887; border-radius: 12px; color: #0f172a; font-size: 0.92rem; line-height: 1.65;">
+          <div><strong>Plano / Serviço escolhido:</strong> <span id="servico-func-checkin">—</span></div>
+          <div><strong>Valor do serviço:</strong> <span id="valor-func-checkin">—</span></div>
+          <div><strong>WhatsApp:</strong> <span id="zap-func-checkin">—</span></div>
+          <div><strong>Data/Hora da visita:</strong> <span id="data-visita-checkin">—</span></div>
+        </div>
+
+        <button type="button" id="btn-finalizar-atendimento" class="btn-primary" style="width: 100%;">
+          Finalizar Corte / Atendimento
+        </button>
+
+        <div id="msg-checkin" class="feedback-msg hidden" style="margin-top: 14px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script>
+    (async function iniciarCheckin() {
+      const params = new URLSearchParams(window.location.search);
+      const inscricaoId = params.get("inscricao");
+
+      const loadingEl = document.getElementById("loading-checkin");
+      const erroEl = document.getElementById("erro-checkin");
+      const detalhesEl = document.getElementById("detalhes-checkin");
+      const btnFinalizar = document.getElementById("btn-finalizar-atendimento");
+      const msgEl = document.getElementById("msg-checkin");
+
+      if (!inscricaoId) {
+        loadingEl.classList.add("hidden");
+        erroEl.textContent = "QR Code inválido ou sem código de inscrição.";
+        erroEl.classList.remove("hidden");
+        return;
+      }
+
+      const { data: inscricao, error } = await supabaseClient
+        .from("inscricoes_funcionarios")
+        .select("*, empresas_parceiras(nome_empresa, endereco, data_horario_preferencial)")
+        .eq("id", inscricaoId)
+        .single();
+
+      loadingEl.classList.add("hidden");
+
+      if (error || !inscricao) {
+        erroEl.textContent = "Inscrição não encontrada no sistema.";
+        erroEl.classList.remove("hidden");
+        return;
+      }
+
+      const empresa = inscricao.empresas_parceiras || {};
+      const valorFmt = "R$ " + (Number(inscricao.valor_servico) || 0).toFixed(2).replace(".", ",");
+      const dataStr = empresa.data_horario_preferencial
+        ? new Date(empresa.data_horario_preferencial).toLocaleString("pt-BR", {
+            day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
+          })
+        : "A confirmar";
+
+      document.getElementById("nome-func-checkin").textContent = inscricao.nome_funcionario;
+      document.getElementById("empresa-func-checkin").textContent =
+        `${empresa.nome_empresa || "Empresa"} — ${empresa.endereco || ""}`;
+      document.getElementById("servico-func-checkin").textContent = inscricao.servico_escolhido;
+      document.getElementById("valor-func-checkin").textContent = valorFmt;
+      document.getElementById("zap-func-checkin").textContent = inscricao.whatsapp_funcionario || "—";
+      document.getElementById("data-visita-checkin").textContent = dataStr;
+
+      const badgeEl = document.getElementById("status-badge-checkin");
+      if (inscricao.atendimento_concluido) {
+        badgeEl.textContent = "ATENDIMENTO CONCLUÍDO";
+        badgeEl.style.background = "#059669";
+        btnFinalizar.textContent = "Atendimento Já Finalizado";
+        btnFinalizar.disabled = true;
+      }
+
+      detalhesEl.classList.remove("hidden");
+
+      btnFinalizar.addEventListener("click", async () => {
+        btnFinalizar.disabled = true;
+        btnFinalizar.textContent = "Salvando finalização...";
+
+        const { error: errUpd } = await supabaseClient
+          .from("inscricoes_funcionarios")
+          .update({
+            atendimento_concluido: true,
+            concluido_em: new Date().toISOString()
+          })
+          .eq("id", inscricao.id);
+
+        if (errUpd) {
+          btnFinalizar.disabled = false;
+          btnFinalizar.textContent = "Finalizar Corte / Atendimento";
+          msgEl.textContent = "Erro ao finalizar atendimento: " + errUpd.message;
+          msgEl.className = "feedback-msg error";
+          msgEl.classList.remove("hidden");
+          return;
+        }
+
+        badgeEl.textContent = "ATENDIMENTO CONCLUÍDO";
+        badgeEl.style.background = "#059669";
+        btnFinalizar.textContent = "Atendimento Finalizado ✓";
+        msgEl.textContent = `Atendimento de ${inscricao.nome_funcionario} (${inscricao.servico_escolhido}) marcado como concluído!`;
+        msgEl.className = "feedback-msg success";
+        msgEl.classList.remove("hidden");
+      });
+    })();
+  </script>
+</body>
+</html>
