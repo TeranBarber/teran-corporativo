@@ -514,7 +514,7 @@ function renderEmpresas(lista, agendamentos = []) {
       .sort((a, b) => Number(a.numero_visita) - Number(b.numero_visita))[0];
 
     const dataPref = primeiraVisita?.data_horario
-      ? `<br><small style="color:var(--navy);">📅 1ª Visita: ${new Date(primeiraVisita.data_horario).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</small>`
+      ? `<br><small style="color:var(--navy);">📅 Data de início do ciclo: ${new Date(primeiraVisita.data_horario).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</small>`
       : "";
 
     const baseUrl = window.location.href.substring(
