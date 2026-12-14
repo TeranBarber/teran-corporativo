@@ -128,7 +128,7 @@
               <th>Empresa e Endereço</th>
               <th>Responsável e Inscritos</th>
               <th>Plano / Serviço</th>
-              <th>Etapa</th>
+              <th>Etapa / Ação</th>
               <th>Total (Inscritos / Est.)</th>
             </tr>
           </thead>
@@ -280,6 +280,7 @@
     const btnLogout = document.getElementById("btn-logout");
     let listaPlanosAdmin = [];
     let todasInscricoes = [];
+    let listaCiclosAdmin = [];
     let listaFotosAdminCache = [];
 
     function escaparHtml(str) {
@@ -354,27 +355,41 @@
 
     document.getElementById("btn-refresh").addEventListener("click", carregarDados);
 
-    async function carregarDados() {
-      const [
-        { data: empresas },
-        { data: agendamentos },
-        { data: planos },
-        { data: inscricoes }
-      ] = await Promise.all([
-        supabaseClient.from("empresas_parceiras").select("*").order("created_at", { ascending: false }),
-        supabaseClient.from("agendamentos_corporativos").select("*, empresas_parceiras(nome_empresa, cnpj, endereco)").order("data_horario", { ascending: false }).limit(30),
-        supabaseClient.from("planos_corporativos").select("*").order("ordem", { ascending: true }),
-        supabaseClient.from("inscricoes_funcionarios").select("*").order("criado_em", { ascending: true })
-      ]);
+    
+async function carregarDados() {
+  const [
+    { data: empresas, error: erroEmpresas },
+    { data: agendamentos, error: erroAgendamentos },
+    { data: planos },
+    { data: inscricoes },
+    { data: ciclos, error: erroCiclos }
+  ] = await Promise.all([
+    supabaseClient.from("empresas_parceiras").select("*").order("created_at", { ascending: false }),
+    supabaseClient.from("agendamentos_corporativos").select("*, empresas_parceiras(nome_empresa, cnpj, endereco)").order("data_horario", { ascending: false }).limit(30),
+    supabaseClient.from("planos_corporativos").select("*").order("ordem", { ascending: true }),
+    supabaseClient.from("inscricoes_funcionarios").select("*").order("criado_em", { ascending: true }),
+    supabaseClient.from("ciclos_corporativos").select("*")
+  ]);
 
-      todasInscricoes = inscricoes || [];
+  if (erroEmpresas || erroAgendamentos || erroCiclos) {
+    console.error("Erro ao carregar dados:", {
+      erroEmpresas,
+      erroAgendamentos,
+      erroCiclos
+    });
+    alert("Erro ao carregar dados do painel. Verifique o console.");
+    return;
+  }
 
-      renderEmpresas(empresas || []);
-      renderAgendamentos(agendamentos || []);
-      renderPlanosAdmin(planos || []);
-      carregarFotosAdmin();
-      carregarHorariosAdmin();
-    }
+  todasInscricoes = inscricoes || [];
+  listaCiclosAdmin = ciclos || [];
+
+  renderEmpresas(empresas || []);
+  renderAgendamentos(agendamentos || []);
+  renderPlanosAdmin(planos || []);
+  carregarFotosAdmin();
+  carregarHorariosAdmin();
+}
 
     function montarHtmlListaInscritos(listaIns, totalReservado) {
       if (!listaIns || listaIns.length === 0) {
@@ -474,49 +489,154 @@
       });
     }
 
-    function renderAgendamentos(lista) {
-      const tbody = document.getElementById("tbody-agendamentos");
-      tbody.innerHTML = "";
-      document.getElementById("stat-agendamentos").textContent = lista.length;
+    
+function renderAgendamentos(lista) {
+  const tbody = document.getElementById("tbody-agendamentos");
+  tbody.innerHTML = "";
+  document.getElementById("stat-agendamentos").textContent = lista.length;
 
-      const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
+  const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
 
-      lista.forEach((ag) => {
-        const dataFmt = new Date(ag.data_horario).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
-        const etapaLabel = ag.numero_visita ? `Data ${ag.numero_visita}/3` : "Visita";
+  lista.forEach((ag) => {
+    const dataFmt = new Date(ag.data_horario).toLocaleString("pt-BR", {
+      dateStyle: "short",
+      timeStyle: "short"
+    });
 
-        const inscritosVisita = todasInscricoes.filter((i) => i.agendamento_id === ag.id);
-        const somaInscritos = inscritosVisita.reduce((acc, i) => acc + (Number(i.valor_servico) || 0), 0);
-        const valorExibir = inscritosVisita.length > 0 ? somaInscritos : Number(ag.valor_final || 0);
-        const tagValor = inscritosVisita.length > 0 ? "real inscritos" : "estimado";
-        const linkVisita = `${baseUrl}equipe.html?empresa=${ag.empresa_id}&visita=${ag.id}`;
+    const inscritosVisita = todasInscricoes.filter(
+      (i) => i.agendamento_id === ag.id
+    );
 
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${dataFmt}</td>
-          <td>
-            <strong>${escaparHtml(ag.empresas_parceiras?.nome_empresa || "-")}</strong><br>
-            <small style="color:var(--text-muted)">CNPJ: ${escaparHtml(ag.empresas_parceiras?.cnpj || "-")}</small><br>
-            <small style="color:var(--gold); font-weight:600;">📍 ${escaparHtml(ag.empresas_parceiras?.endereco || "")}</small>
-            ${montarHtmlListaInscritos(inscritosVisita, ag.qtd_funcionarios)}
-          </td>
-          <td>
-            <strong>${escaparHtml(ag.funcionario_nome)}</strong> (${ag.qtd_funcionarios || 5} vagas)<br>
-            <small style="color:var(--text-muted)">${escaparHtml(ag.funcionario_whatsapp)}</small><br>
-            <button type="button" class="btn-sm btn-block" style="margin-top:6px; font-size:0.72rem;" onclick="navigator.clipboard.writeText('${linkVisita}'); this.textContent='Link Copiado!';">
-              Copiar Link desta Visita
-            </button>
-          </td>
-          <td>${escaparHtml(ag.plano_selecionado || ag.servico)}</td>
-          <td><span class="status-pill status-ativa">${etapaLabel}</span></td>
-          <td>
-            <strong>R$ ${valorExibir.toFixed(2).replace(".", ",")}</strong><br>
-            <small style="color:var(--text-muted);">(${tagValor})</small>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
+    const somaInscritos = inscritosVisita.reduce(
+      (acc, item) => acc + (Number(item.valor_servico) || 0),
+      0
+    );
+
+    const valorExibir = inscritosVisita.length > 0
+      ? somaInscritos
+      : Number(ag.valor_final || 0);
+
+    const tagValor = inscritosVisita.length > 0
+      ? "real inscritos"
+      : "estimado";
+
+    const linkVisita =
+      `${baseUrl}equipe.html?empresa=${ag.empresa_id}&visita=${ag.id}`;
+
+    const ciclo = listaCiclosAdmin.find(
+      (c) => c.id === ag.ciclo_id
+    );
+
+    const limiteVisitas = ciclo?.limite_visitas || 3;
+
+    const etapaLabel = ag.numero_visita
+      ? `Visita ${ag.numero_visita}/${limiteVisitas}`
+      : "Visita sem ciclo";
+
+    const concluido = ag.status === "concluido" || !!ag.concluido_em;
+
+    const botaoAcao = ag.ciclo_id && !concluido
+      ? `<button
+           type="button"
+           class="btn-sm btn-approve"
+           onclick="finalizarVisita('${ag.id}')">
+           Finalizar visita ${ag.numero_visita || ""} de ${limiteVisitas}
+         </button>`
+      : concluido
+        ? `<span class="status-pill status-ativa">Concluída</span>`
+        : `<span class="status-pill status-pendente">Registro antigo</span>`;
+
+    const dataConclusao = ag.concluido_em
+      ? `<br><small style="color:var(--text-muted)">Concluída em: ${new Date(ag.concluido_em).toLocaleString("pt-BR")}</small>`
+      : "";
+
+    const tr = document.createElement("tr");
+
+    tr.innerHTML = `
+      <td>${dataFmt}</td>
+
+      <td>
+        <strong>${escaparHtml(ag.empresas_parceiras?.nome_empresa || "-")}</strong><br>
+        <small style="color:var(--text-muted)">
+          CNPJ: ${escaparHtml(ag.empresas_parceiras?.cnpj || "-")}
+        </small><br>
+        <small style="color:var(--gold); font-weight:600;">
+          📍 ${escaparHtml(ag.empresas_parceiras?.endereco || "")}
+        </small>
+        ${montarHtmlListaInscritos(inscritosVisita, ag.qtd_funcionarios)}
+      </td>
+
+      <td>
+        <strong>${escaparHtml(ag.funcionario_nome)}</strong>
+        (${ag.qtd_funcionarios || 5} vagas)<br>
+        <small style="color:var(--text-muted)">
+          ${escaparHtml(ag.funcionario_whatsapp)}
+        </small><br>
+        <button
+          type="button"
+          class="btn-sm btn-block"
+          style="margin-top:6px; font-size:0.72rem;"
+          onclick="navigator.clipboard.writeText('${linkVisita}'); this.textContent='Link Copiado!';">
+          Copiar Link desta Visita
+        </button>
+      </td>
+
+      <td>${escaparHtml(ag.plano_selecionado || ag.servico || "-")}</td>
+
+      <td>
+        <span class="status-pill ${concluido ? "status-ativa" : "status-pendente"}">
+          ${etapaLabel}
+        </span>
+        ${dataConclusao}
+        <div style="margin-top:8px;">${botaoAcao}</div>
+      </td>
+
+      <td>
+        <strong>R$ ${valorExibir.toFixed(2).replace(".", ",")}</strong><br>
+        <small style="color:var(--text-muted);">(${tagValor})</small>
+      </td>
+    `;
+
+    tbody.appendChild(tr);
+  });
+}
+
+
+async function finalizarVisita(agendamentoId) {
+  const confirmar = confirm(
+    "Deseja realmente finalizar esta visita? Essa ação atualizará o ciclo da empresa."
+  );
+
+  if (!confirmar) return;
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "finalizar_visita_corporativa",
+      {
+        p_agendamento_id: agendamentoId
+      }
+    );
+
+    if (error) {
+      console.error("Erro ao finalizar visita:", error);
+      alert("Não foi possível finalizar a visita: " + error.message);
+      return;
     }
+
+    if (data && data.sucesso === false) {
+      alert(data.mensagem || data.erro || "A visita não pôde ser finalizada.");
+      return;
+    }
+
+    alert(data?.mensagem || "Visita finalizada com sucesso!");
+
+    await carregarDados();
+
+  } catch (erro) {
+    console.error("Erro inesperado:", erro);
+    alert("Ocorreu um erro ao finalizar a visita.");
+  }
+}
 
     // =========================================================
     // GERENCIAMENTO DE FOTOS DA VITRINE (CRIAR / EDITAR / EXCLUIR)
