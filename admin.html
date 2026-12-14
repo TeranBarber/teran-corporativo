@@ -566,55 +566,41 @@ function renderEmpresas(lista, agendamentos = []) {
     const tr = document.createElement("tr");
 
     tr.innerHTML = `
-      <td>
-        <strong>${escaparHtml(emp.nome_empresa)}</strong><br>
-        <small style="color:var(--text-muted)">CNPJ: ${escaparHtml(emp.cnpj || "Não inf.")}</small><br>
-        <small style="color:var(--gold); font-weight:600;">📍 ${escaparHtml(emp.endereco || "Endereço não inf.")}</small>
-        ${dataPref}
-        ${montarHtmlListaInscritos(inscritosEmpresa, emp.qtd_funcionarios)}
-      </td>
+  <td data-label="Data/Hora">
+    ${dataFmt}
+  </td>
 
-      <td>
-        <span class="plano-pill">${escaparHtml(planoTexto)}</span><br>
-        ${flagEstreia}
-      </td>
+  <td data-label="Empresa e Endereço">
+    <strong>${escaparHtml(ag.empresas_parceiras?.nome_empresa || "Empresa")}</strong>
+    <br>
+    <small>${escaparHtml(ag.empresas_parceiras?.endereco || "Endereço não informado")}</small>
+  </td>
 
-      <td>
-        <strong>${emp.qtd_funcionarios} vagas</strong><br>
-        <small style="color:var(--text-muted)">${cortes30}× Corte • ${combos45}× C+B</small><br>
-        <strong style="color:var(--navy);">Total: R$ ${totalCalculado}</strong>
-      </td>
+  <td data-label="Responsável e Inscritos">
+    ${escaparHtml(ag.empresas_parceiras?.nome_responsavel || "-")}
+    <br>
+    ${montarHtmlListaInscritos(inscritosVisita)}
+  </td>
 
-      <td>
-        ${escaparHtml(emp.nome_responsavel || "-")}<br>
-        <small style="color:var(--text-muted)">${escaparHtml(emp.contato_whatsapp || "-")}</small>
-      </td>
+  <td data-label="Plano / Serviço">
+    ${inscritosVisita.length} funcionário(s) inscrito(s)
+  </td>
 
-      <td>
-        ${badgePacote}
-      </td>
+  <td data-label="Etapa / Ação">
+    <strong>${etapaLabel}</strong>
+    <br>
+    ${botaoAcao}
+    ${dataConclusao}
+    <br>
+    <a href="${linkVisita}" target="_blank" rel="noopener noreferrer">Abrir equipe</a>
+  </td>
 
-      <td>
-        <span class="status-pill status-${emp.status}">${escaparHtml(emp.status)}</span>
-      </td>
-
-      <td style="display:flex; flex-direction:column; gap:6px;">
-        <button class="btn-sm btn-approve"
-          onclick="ativarEmpresa('${emp.id}', '${emp.contato_whatsapp}', '${emp.nome_empresa.replace(/'/g, "\\'")}', '${emp.cnpj || ""}', '${planoTexto.replace(/'/g, "\\'")}')">
-          Ativar
-        </button>
-
-        <button class="btn-sm btn-block"
-          onclick="navigator.clipboard.writeText('${linkEquipeEmp}'); this.textContent='Link Copiado!';">
-          Copiar Link Equipe
-        </button>
-
-        <button class="btn-sm btn-block"
-          onclick="desativarEmpresa('${emp.id}')">
-          Pausar
-        </button>
-      </td>
-    `;
+  <td data-label="Total">
+    R$ ${valorExibir.toFixed(2).replace(".", ",")}
+    <br>
+    <small>${tagValor}</small>
+  </td>
+`;
 
     tbody.appendChild(tr);
   });
@@ -1014,17 +1000,22 @@ async function finalizarVisita(agendamentoId) {
     
 function renderPlanosAdmin(lista) {
   listaPlanosAdmin = lista;
+
   const tbody = document.getElementById("tbody-planos-admin");
   if (!tbody) return;
+
   tbody.innerHTML = "";
 
   lista.forEach((p) => {
     const vCorte = Number(p.valor_corte).toFixed(2).replace(".", ",");
-    const vCombo = p.valor_corte_barba
-      ? ` Corte / Corte e Barba: R$ ${Number(p.valor_corte_barba).toFixed(2).replace(".", ",")}`
-      : " (valor único)";
 
-    const regraLabel = p.tipo === "estreia" ? "1 uso por CNPJ" : "Uso recorrente";
+    const vCombo = p.valor_corte_barba
+      ? `Corte / Corte e Barba: R$ ${Number(p.valor_corte_barba).toFixed(2).replace(".", ",")}`
+      : "Valor único";
+
+    const regraLabel = p.tipo === "estreia"
+      ? "1 uso por CNPJ"
+      : "Uso recorrente";
 
     const statusPill = p.ativo
       ? `<span class="status-pill status-ativa">Ativo no site</span>`
@@ -1032,36 +1023,39 @@ function renderPlanosAdmin(lista) {
 
     const tr = document.createElement("tr");
 
-   tr.innerHTML = `
-  <td data-label="Empresa">
-    <strong>${escaparHtml(ag.nome_empresa || "Empresa")}</strong>
-  </td>
+    tr.innerHTML = `
+      <td data-label="Plano">
+        <strong>${escaparHtml(p.nome || "-")}</strong>
+        <br>
+        <small>${escaparHtml(p.subtitulo || "")}</small>
+      </td>
 
-  <td data-label="Data e horário">
-    ${dataFmt}
-  </td>
+      <td data-label="Tipo">
+        ${escaparHtml(regraLabel)}
+      </td>
 
-  <td data-label="Funcionários">
-    ${inscritosVisita.length} inscrito(s)
-    <br>
-    <small style="color:var(--text-muted)">
-      ${tagValor}: R$ ${valorExibir.toFixed(2).replace(".", ",")}
-    </small>
-  </td>
+      <td data-label="Valor">
+        R$ ${vCorte}
+        <br>
+        <small>${escaparHtml(vCombo)}</small>
+      </td>
 
-  <td data-label="Etapa">
-    <strong>${etapaLabel}</strong>
-    ${dataConclusao}
-  </td>
+      <td data-label="Status">
+        ${statusPill}
+      </td>
 
-  <td data-label="Ação">
-    ${botaoAcao}
-    <br>
-    <a href="${linkVisita}" target="_blank" rel="noopener noreferrer">
-      Abrir equipe
-    </a>
-  </td>
-`;
+      <td data-label="Ações">
+        <div class="acoes-plano-mobile">
+          <button onclick="editarPlano('${p.id}')">Editar</button>
+          <button onclick="alternarStatusPlano('${p.id}', ${!p.ativo})">
+            ${p.ativo ? "Desativar" : "Ativar"}
+          </button>
+          <button onclick="excluirPlano('${p.id}', '${escaparHtml(p.nome || "")}')">
+            Excluir
+          </button>
+        </div>
+      </td>
+    `;
 
     tbody.appendChild(tr);
   });
