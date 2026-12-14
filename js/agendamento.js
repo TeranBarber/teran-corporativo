@@ -203,6 +203,7 @@ btnVerificarPreco.addEventListener("click", async () => {
     plano: opt.value,
     is_estreia: isEstreiaSelecionado,
     valor_unitario: valorUnitario,
+    valor_original: valorOriginalData,
     valor_final: valorEstimadoData,
     numero_visita: visitaAtual,
     limite_visitas: limiteVisitas
