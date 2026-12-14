@@ -413,7 +413,7 @@ async function carregarDados() {
     todasInscricoes = inscricoes || [];
     listaCiclosAdmin = ciclos || [];
 
-    renderEmpresas(empresas || []);
+    renderEmpresas(empresas || [], agendamentos || []);
     renderAgendamentos(agendamentos || []);
     renderPlanosAdmin(planos || []);
 
@@ -452,7 +452,7 @@ async function carregarDados() {
       `;
     }
 
-function renderEmpresas(lista) {
+function renderEmpresas(lista, agendamentos = []) {
   const tbody = document.getElementById("tbody-empresas");
   tbody.innerHTML = "";
 
@@ -509,8 +509,12 @@ function renderEmpresas(lista) {
       ? `<span class="status-pill status-pendente">Usou Estreia</span>`
       : `<span class="status-pill status-ativa">Estreia Disponível</span>`;
 
-    const dataPref = emp.data_horario_preferencial
-      ? `<br><small style="color:var(--navy);">📅 1ª Visita: ${new Date(emp.data_horario_preferencial).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</small>`
+    const primeiraVisita = agendamentos
+      .filter(a => a.ciclo_id === cicloAtual?.id)
+      .sort((a, b) => Number(a.numero_visita) - Number(b.numero_visita))[0];
+
+    const dataPref = primeiraVisita?.data_horario
+      ? `<br><small style="color:var(--navy);">📅 1ª Visita: ${new Date(primeiraVisita.data_horario).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</small>`
       : "";
 
     const baseUrl = window.location.href.substring(
