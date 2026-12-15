@@ -1229,26 +1229,43 @@
       carregarDados();
     }
 
-    async function ativarEmpresa(id, whatsapp, nomeEmpresa, cnpj, planoTexto) {
-      const { error } = await supabaseClient
-        .from("empresas_parceiras")
-        .update({ status: "ativa", data_ativacao: new Date().toISOString() })
-        .eq("id", id);
+    
+async function ativarEmpresa(id, whatsapp, nomeEmpresa, cnpj, planoTexto) {
+  if (!confirm(`Deseja aprovar a empresa ${nomeEmpresa} e registrar sua primeira visita?`)) {
+    return;
+  }
 
-      if (error) {
-        alert("Erro ao ativar empresa: " + error.message);
-        return;
-      }
-
-      carregarDados();
-      if (confirm(`Empresa ${nomeEmpresa} ativada! Deseja enviar a confirmação no WhatsApp do responsável agora?`)) {
-        const msg = encodeURIComponent(
-          `Olá! O cadastro da *${nomeEmpresa}* (CNPJ: ${cnpj}) foi aprovado (${planoTexto}).\n\n` +
-          `Agora você já pode agendar suas visitas direto pelo portal usando o seu CNPJ!`
-        );
-        window.open(`https://wa.me/55${whatsapp.replace(/\D/g, "")}?text=${msg}`, "_blank");
-      }
+  const { data, error } = await supabaseClient.rpc(
+    "aprovar_empresa_e_agendar_primeira_visita",
+    {
+      p_empresa_id: id
     }
+  );
+
+  if (error) {
+    console.error("Erro ao aprovar empresa:", error);
+    alert("Erro ao aprovar empresa: " + error.message);
+    return;
+  }
+
+  if (!data || data.sucesso !== true) {
+    alert("A aprovação não foi confirmada pelo banco.");
+    return;
+  }
+
+  alert("Empresa aprovada e primeira visita agendada com sucesso!");
+
+  carregarDados();
+
+  if (confirm(`Empresa ${nomeEmpresa} ativada! Deseja enviar a confirmação no WhatsApp do responsável agora?`)) {
+    const msg = encodeURIComponent(
+      `Olá! O cadastro da *${nomeEmpresa}* (CNPJ: ${cnpj}) foi aprovado (${planoTexto}).\n\n` +
+      `A primeira visita já está agendada! Agora os funcionários podem escolher seus serviços pelo link individual da equipe.`
+    );
+
+    window.open(`https://wa.me/55${whatsapp.replace(/\D/g, "")}?text=${msg}`, "_blank");
+  }
+}
 
     async function desativarEmpresa(id) {
       await supabaseClient.from("empresas_parceiras").update({ status: "inativa" }).eq("id", id);
