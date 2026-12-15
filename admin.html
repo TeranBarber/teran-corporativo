@@ -36,46 +36,46 @@
     .equipe-details { margin-top: 8px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; }
     .equipe-details summary { cursor: pointer; font-weight: 700; color: var(--navy); }
     .equipe-lista-ul { margin: 8px 0 0; padding-left: 16px; color: #334155; line-height: 1.55; }
-    
-@media (max-width: 768px) {
-  .stats-grid,
-  .plan-admin-grid {
-    grid-template-columns: 1fr;
-  }
+    .acoes-empresa-mobile, .acoes-plano-mobile { display: flex; flex-direction: column; gap: 6px; }
 
-  body {
-    overflow-x: hidden;
-  }
+    @media (max-width: 768px) {
+      .stats-grid,
+      .plan-admin-grid {
+        grid-template-columns: 1fr;
+      }
 
-  .container,
-  main,
-  .dashboard-section {
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
+      body {
+        overflow-x: hidden;
+      }
 
-  table {
-    width: 100%;
-    min-width: 0 !important;
-    font-size: 0.78rem;
-  }
+      .container,
+      main,
+      .dashboard-section {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
 
-  th, td {
-    padding: 8px 6px;
-    overflow-wrap: anywhere;
-  }
+      table {
+        width: 100%;
+        min-width: 0 !important;
+        font-size: 0.78rem;
+      }
 
-  .foto-admin-item img {
-    height: 140px;
-  }
+      th, td {
+        padding: 8px 6px;
+        overflow-wrap: anywhere;
+      }
 
-  button {
-    max-width: 100%;
-    white-space: normal;
-  }
-}
+      .foto-admin-item img {
+        height: 140px;
+      }
 
+      button {
+        max-width: 100%;
+        white-space: normal;
+      }
+    }
   </style>
 </head>
 <body>
@@ -140,15 +140,15 @@
 
       <!-- TABELA DE EMPRESAS -->
       <div class="table-box">
-        <div class="table-title"><strong>Empresas Cadastradas, Equipe Inscrita e Plano Utilizado</strong></div>
+        <div class="table-title"><strong>Empresas Cadastradas, Equipe Inscrita e Planos Escolhidos</strong></div>
         <table>
           <thead>
             <tr>
               <th>Empresa / CNPJ / Endereço</th>
-              <th>Plano Utilizado</th>
-              <th>Atendimentos e Total Final</th>
+              <th>Plano / Equipe</th>
+              <th>Inscritos e Total</th>
               <th>Responsável / WhatsApp</th>
-              <th>Status das 3 Datas</th>
+              <th>Status das Datas</th>
               <th>Cadastro</th>
               <th>Ações</th>
             </tr>
@@ -166,7 +166,7 @@
               <th>Data/Hora</th>
               <th>Empresa e Endereço</th>
               <th>Responsável e Inscritos</th>
-              <th>Plano / Serviço</th>
+              <th>Planos Escolhidos</th>
               <th>Etapa / Ação</th>
               <th>Total (Inscritos / Est.)</th>
             </tr>
@@ -227,11 +227,11 @@
           <div class="plan-admin-grid">
             <div>
               <label for="novo-plano-nome">Nome do Plano *</label>
-              <input type="text" id="novo-plano-nome" placeholder="Ex: Plano Premium" required />
+              <input type="text" id="novo-plano-nome" placeholder="Ex: Plano Bronze" required />
             </div>
             <div>
               <label for="novo-plano-badge">Selo / Etiqueta *</label>
-              <input type="text" id="novo-plano-badge" placeholder="Ex: PREMIUM" required />
+              <input type="text" id="novo-plano-badge" placeholder="Ex: BRONZE" required />
             </div>
             <div>
               <label for="novo-plano-tipo">Regra de Uso *</label>
@@ -244,12 +244,12 @@
 
           <div class="plan-admin-grid">
             <div>
-              <label for="novo-plano-corte">Valor Corte / Unitário (R$) *</label>
-              <input type="number" id="novo-plano-corte" step="0.01" min="1" placeholder="Ex: 35.00" required />
+              <label for="novo-plano-corte">Valor Base do Plano (R$) *</label>
+              <input type="number" id="novo-plano-corte" step="0.01" min="1" placeholder="Ex: 90.00" required />
             </div>
             <div>
-              <label for="novo-plano-combo">Valor Corte e Barba (R$) (opcional)</label>
-              <input type="number" id="novo-plano-combo" step="0.01" min="0" placeholder="Ex: 50.00 (deixe vazio se valor único)" />
+              <label for="novo-plano-combo">Valor Alternativo (R$) (opcional)</label>
+              <input type="number" id="novo-plano-combo" step="0.01" min="0" placeholder="Opcional" />
             </div>
             <div>
               <label for="novo-plano-ordem">Ordem de Exibição</label>
@@ -259,7 +259,7 @@
 
           <div class="form-group" style="margin-bottom: 12px;">
             <label for="novo-plano-subtitulo">Descrição Curta *</label>
-            <input type="text" id="novo-plano-subtitulo" placeholder="Ex: R$ 35 corte ou R$ 50 corte e barba com atendimento prioritário." required />
+            <input type="text" id="novo-plano-subtitulo" placeholder="Ex: Garanta seus serviços básicos do mês." required />
           </div>
 
           <div class="form-group" style="margin-bottom: 14px;">
@@ -276,9 +276,9 @@
         <table>
           <thead>
             <tr>
-              <th>Plano / Selo</th>
-              <th>Valores</th>
+              <th>Plano</th>
               <th>Regra</th>
+              <th>Valor</th>
               <th>Status no Site</th>
               <th>Ações</th>
             </tr>
@@ -338,38 +338,38 @@
     }
 
     async function checkAuth() {
-  const { data: { session } } = await supabaseClient.auth.getSession();
+      const { data: { session } } = await supabaseClient.auth.getSession();
 
-  if (!session) {
-    loginSection.classList.remove("hidden");
-    dashboardSection.classList.add("hidden");
-    btnLogout.classList.add("hidden");
-    return;
-  }
+      if (!session) {
+        loginSection.classList.remove("hidden");
+        dashboardSection.classList.add("hidden");
+        btnLogout.classList.add("hidden");
+        return;
+      }
 
-  const { data: souAdmin, error } = await supabaseClient
-    .rpc("verificar_admin_teran");
+      const { data: souAdmin, error } = await supabaseClient
+        .rpc("verificar_admin_teran");
 
-  if (error || souAdmin !== true) {
-    await supabaseClient.auth.signOut();
+      if (error || souAdmin !== true) {
+        await supabaseClient.auth.signOut();
 
-    loginSection.classList.remove("hidden");
-    dashboardSection.classList.add("hidden");
-    btnLogout.classList.add("hidden");
+        loginSection.classList.remove("hidden");
+        dashboardSection.classList.add("hidden");
+        btnLogout.classList.add("hidden");
 
-    const loginMsg = document.getElementById("login-msg");
-    loginMsg.textContent = "Acesso negado. Esta conta não possui autorização administrativa.";
-    loginMsg.className = "feedback-msg error";
-    loginMsg.classList.remove("hidden");
-    return;
-  }
+        const loginMsg = document.getElementById("login-msg");
+        loginMsg.textContent = "Acesso negado. Esta conta não possui autorização administrativa.";
+        loginMsg.className = "feedback-msg error";
+        loginMsg.classList.remove("hidden");
+        return;
+      }
 
-  loginSection.classList.add("hidden");
-  dashboardSection.classList.remove("hidden");
-  btnLogout.classList.remove("hidden");
+      loginSection.classList.add("hidden");
+      dashboardSection.classList.remove("hidden");
+      btnLogout.classList.remove("hidden");
 
-  carregarDados();
-}
+      carregarDados();
+    }
 
     document.getElementById("form-login").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -394,94 +394,110 @@
 
     document.getElementById("btn-refresh").addEventListener("click", carregarDados);
 
-    
+    async function carregarDados() {
+      try {
+        const [
+          { data: empresas, error: erroEmpresas },
+          { data: agendamentos, error: erroAgendamentos },
+          { data: planos, error: erroPlanos },
+          { data: inscricoes, error: erroInscricoes },
+          { data: ciclos, error: erroCiclos }
+        ] = await Promise.all([
+          supabaseClient
+            .from("empresas_parceiras")
+            .select("*")
+            .order("created_at", { ascending: false }),
 
-async function carregarDados() {
-  try {
-    const [
-      { data: empresas, error: erroEmpresas },
-      { data: agendamentos, error: erroAgendamentos },
-      { data: planos, error: erroPlanos },
-      { data: inscricoes, error: erroInscricoes },
-      { data: ciclos, error: erroCiclos }
-    ] = await Promise.all([
-      supabaseClient
-        .from("empresas_parceiras")
-        .select("*")
-        .order("created_at", { ascending: false }),
+          supabaseClient
+            .from("agendamentos_corporativos")
+            .select("*, empresas_parceiras(nome_empresa, cnpj, endereco, nome_responsavel)")
+            .order("data_horario", { ascending: false })
+            .limit(30),
 
-      supabaseClient
-        .from("agendamentos_corporativos")
-        .select("*, empresas_parceiras(nome_empresa, cnpj, endereco)")
-        .order("data_horario", { ascending: false })
-        .limit(30),
+          supabaseClient
+            .from("planos_corporativos")
+            .select("*")
+            .order("ordem", { ascending: true }),
 
-      supabaseClient
-        .from("planos_corporativos")
-        .select("*")
-        .order("ordem", { ascending: true }),
+          supabaseClient
+            .from("inscricoes_funcionarios")
+            .select("*")
+            .order("criado_em", { ascending: true }),
 
-      supabaseClient
-        .from("inscricoes_funcionarios")
-        .select("*")
-        .order("criado_em", { ascending: true }),
+          supabaseClient
+            .from("ciclos_corporativos")
+            .select("*")
+        ]);
 
-      supabaseClient
-        .from("ciclos_corporativos")
-        .select("*")
-    ]);
+        const erros = {
+          empresas: erroEmpresas,
+          agendamentos: erroAgendamentos,
+          planos: erroPlanos,
+          inscricoes: erroInscricoes,
+          ciclos: erroCiclos
+        };
 
-    const erros = {
-      empresas: erroEmpresas,
-      agendamentos: erroAgendamentos,
-      planos: erroPlanos,
-      inscricoes: erroInscricoes,
-      ciclos: erroCiclos
-    };
+        const falhas = Object.entries(erros)
+          .filter(([_, erro]) => erro)
+          .map(([nome, erro]) => `${nome}: ${erro.message}`);
 
-    const falhas = Object.entries(erros)
-      .filter(([_, erro]) => erro)
-      .map(([nome, erro]) => `${nome}: ${erro.message}`);
+        if (falhas.length > 0) {
+          console.error("Erros ao carregar painel:", erros);
+          alert("Erro ao carregar dados:\n" + falhas.join("\n"));
+          return;
+        }
 
-    if (falhas.length > 0) {
-      console.error("Erros ao carregar painel:", erros);
-      alert("Erro ao carregar dados:\n" + falhas.join("\n"));
-      return;
+        todasInscricoes = inscricoes || [];
+        listaCiclosAdmin = ciclos || [];
+
+        renderEmpresas(empresas || [], agendamentos || []);
+        renderAgendamentos(agendamentos || []);
+        renderPlanosAdmin(planos || []);
+
+        await Promise.all([
+          carregarFotosAdmin(),
+          carregarHorariosAdmin()
+        ]);
+      } catch (erro) {
+        console.error("Erro inesperado ao carregar painel:", erro);
+        alert("Ocorreu um erro inesperado ao carregar o painel.");
+      }
     }
 
-    todasInscricoes = inscricoes || [];
-    listaCiclosAdmin = ciclos || [];
+    function resumirPlanosEscolhidos(listaIns) {
+      if (!listaIns || listaIns.length === 0) return "Aguardando escolha da equipe";
+      const mapa = new Map();
+      listaIns.forEach((item) => {
+        const nomePlano = (item.servico_escolhido || "Plano não informado").trim();
+        mapa.set(nomePlano, (mapa.get(nomePlano) || 0) + 1);
+      });
+      return Array.from(mapa.entries())
+        .map(([plano, qtd]) => `${qtd}× ${plano}`)
+        .join(" • ");
+    }
 
-    renderEmpresas(empresas || [], agendamentos || []);
-    renderAgendamentos(agendamentos || []);
-    renderPlanosAdmin(planos || []);
-
-    await Promise.all([
-      carregarFotosAdmin(),
-      carregarHorariosAdmin()
-    ]);
-
-  } catch (erro) {
-    console.error("Erro inesperado ao carregar painel:", erro);
-    alert("Ocorreu um erro inesperado ao carregar o painel.");
-  }
-}
     function montarHtmlListaInscritos(listaIns, totalReservado) {
       if (!listaIns || listaIns.length === 0) {
         return `<small style="color:var(--text-muted); display:block; margin-top:4px;">Nenhum funcionário inscrito pelo link ainda.</small>`;
       }
 
+      const finalizadosQtd = listaIns.filter((item) => Boolean(item.atendimento_concluido)).length;
       const somaValor = listaIns.reduce((acc, item) => acc + (Number(item.valor_servico) || 0), 0);
+
       const itensLi = listaIns
         .map((ins) => {
           const vFmt = Number(ins.valor_servico || 0).toFixed(2).replace(".", ",");
-          return `<li><strong>${escaparHtml(ins.nome_funcionario)}</strong> (${formatarZap(ins.whatsapp_funcionario)}) — ${escaparHtml(ins.servico_escolhido)} <strong>[R$ ${vFmt}]</strong></li>`;
+          const statusAtend = ins.atendimento_concluido
+            ? `<strong style="color:#059669;">[Finalizado]</strong>`
+            : `<span style="color:#b45309;">[Aguardando]</span>`;
+
+          return `<li><strong>${escaparHtml(ins.nome_funcionario)}</strong> (${formatarZap(ins.whatsapp_funcionario)}) — <strong>${escaparHtml(ins.servico_escolhido)}</strong> (R$ ${vFmt}) ${statusAtend}</li>`;
         })
         .join("");
 
       const tituloResumo = totalReservado
-        ? `👥 ${listaIns.length}/${totalReservado} inscritos pelo link (R$ ${somaValor.toFixed(2).replace(".", ",")})`
-        : `👥 ${listaIns.length} inscritos pelo link (R$ ${somaValor.toFixed(2).replace(".", ",")})`;
+        ? `👥 ${listaIns.length}/${totalReservado} inscritos (${finalizadosQtd} finalizados) • R$ ${somaValor.toFixed(2).replace(".", ",")}`
+        : `👥 ${listaIns.length} inscritos (${finalizadosQtd} finalizados) • R$ ${somaValor.toFixed(2).replace(".", ",")}`;
 
       return `
         <details class="equipe-details">
@@ -491,282 +507,277 @@ async function carregarDados() {
       `;
     }
 
-function renderEmpresas(lista, agendamentos = []) {
-  const tbody = document.getElementById("tbody-empresas");
-  tbody.innerHTML = "";
+    function renderEmpresas(lista, agendamentos = []) {
+      const tbody = document.getElementById("tbody-empresas");
+      tbody.innerHTML = "";
 
-  document.getElementById("stat-ativas").textContent =
-    lista.filter(e => e.status === "ativa").length;
+      document.getElementById("stat-ativas").textContent =
+        lista.filter((e) => e.status === "ativa").length;
 
-  document.getElementById("stat-pendentes").textContent =
-    lista.filter(e => e.status === "pendente").length;
+      document.getElementById("stat-pendentes").textContent =
+        lista.filter((e) => e.status === "pendente").length;
 
-  lista.forEach((emp) => {
-    const cicloAtual =
-      listaCiclosAdmin.find(c => c.id === emp.ciclo_ativo_id) ||
-      listaCiclosAdmin.find(
-        c => c.empresa_id === emp.id && c.status === "aberto"
+      const baseUrl = window.location.href.substring(
+        0,
+        window.location.href.lastIndexOf("/") + 1
       );
 
-    const visitasFeitas = Number(cicloAtual?.visitas_realizadas || 0);
-    const limiteVisitas = Number(cicloAtual?.limite_visitas || 0);
+      lista.forEach((emp) => {
+        const cicloAtual =
+          listaCiclosAdmin.find((c) => c.id === emp.ciclo_ativo_id) ||
+          listaCiclosAdmin.find(
+            (c) => c.empresa_id === emp.id && c.status === "aberto"
+          );
 
-    let badgePacote;
+        const visitasFeitas = Number(cicloAtual?.visitas_realizadas || 0);
+        const limiteVisitas = Number(cicloAtual?.limite_visitas || 3);
 
-    if (cicloAtual?.status === "encerrado") {
-      badgePacote = `<span class="status-pill status-inativa">Ciclo encerrado (${visitasFeitas}/${limiteVisitas})</span>`;
-    } else if (cicloAtual?.status === "aberto") {
-      badgePacote = `<span class="status-pill status-pendente">Em andamento (${visitasFeitas}/${limiteVisitas})</span>`;
-    } else {
-      badgePacote = `<span class="status-pill status-pendente">Sem ciclo ativo</span>`;
+        let badgePacote;
+        if (cicloAtual?.status === "encerrado") {
+          badgePacote = `<span class="status-pill status-inativa">Ciclo encerrado (${visitasFeitas}/${limiteVisitas})</span>`;
+        } else if (cicloAtual?.status === "aberto") {
+          badgePacote = `<span class="status-pill status-pendente">Em andamento (${visitasFeitas}/${limiteVisitas})</span>`;
+        } else {
+          badgePacote = `<span class="status-pill status-pendente">Sem ciclo ativo</span>`;
+        }
+
+        const inscritosEmpresa = todasInscricoes.filter(
+          (i) => i.empresa_id === emp.id
+        );
+
+        const finalizadosEmpresa = inscritosEmpresa.filter(
+          (i) => Boolean(i.atendimento_concluido)
+        ).length;
+
+        const totalInscritosValor = inscritosEmpresa.reduce(
+          (acc, i) => acc + (Number(i.valor_servico) || 0),
+          0
+        );
+
+        const totalCalculado = totalInscritosValor.toFixed(2).replace(".", ",");
+        const resumoPlanosEmp = resumirPlanosEscolhidos(inscritosEmpresa);
+
+        const flagEstreia = emp.usou_plano_estreia
+          ? `<span class="status-pill status-pendente">Usou Estreia</span>`
+          : `<span class="status-pill status-ativa">Estreia Disponível</span>`;
+
+        const primeiraVisita = agendamentos
+          .filter((a) => a.ciclo_id === cicloAtual?.id)
+          .sort((a, b) => Number(a.numero_visita) - Number(b.numero_visita))[0];
+
+        const dataPref = primeiraVisita?.data_horario
+          ? `<br><small style="color:var(--navy);">📅 Início do ciclo: ${new Date(primeiraVisita.data_horario).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</small>`
+          : "";
+
+        const linkEquipeEmp = `${baseUrl}equipe.html?empresa=${emp.id}`;
+        const nomeSeguro = (emp.nome_empresa || "").replace(/'/g, "\\'");
+        const planoSeguro = resumoPlanosEmp.replace(/'/g, "\\'");
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td data-label="Empresa">
+            <strong>${escaparHtml(emp.nome_empresa)}</strong><br>
+            <small style="color:var(--text-muted)">CNPJ: ${escaparHtml(emp.cnpj || "Não inf.")}</small><br>
+            <small style="color:var(--gold); font-weight:600;">📍 ${escaparHtml(emp.endereco || "Endereço não inf.")}</small>
+            ${dataPref}
+            ${montarHtmlListaInscritos(inscritosEmpresa, emp.qtd_funcionarios)}
+          </td>
+
+          <td data-label="Plano utilizado">
+            <span class="plano-pill">${escaparHtml(resumoPlanosEmp)}</span><br>
+            ${flagEstreia}
+          </td>
+
+          <td data-label="Atendimentos e total">
+            <strong>${inscritosEmpresa.length}/${emp.qtd_funcionarios} inscritos</strong><br>
+            <small style="color:var(--text-muted)">${finalizadosEmpresa} finalizado(s) via QR</small><br>
+            <strong style="color:var(--navy);">Total: R$ ${totalCalculado}</strong>
+          </td>
+
+          <td data-label="Responsável">
+            ${escaparHtml(emp.nome_responsavel || "-")}<br>
+            <small style="color:var(--text-muted)">${escaparHtml(emp.contato_whatsapp || "-")}</small>
+          </td>
+
+          <td data-label="Ciclo">
+            ${badgePacote}
+          </td>
+
+          <td data-label="Cadastro">
+            <span class="status-pill status-${emp.status}">${escaparHtml(emp.status)}</span>
+          </td>
+
+          <td data-label="Ações">
+            <div class="acoes-empresa-mobile">
+              <button type="button" class="btn-sm btn-approve"
+                onclick="ativarEmpresa('${emp.id}', '${emp.contato_whatsapp}', '${nomeSeguro}', '${emp.cnpj || ""}', '${planoSeguro}')">
+                Ativar
+              </button>
+
+              <button type="button" class="btn-sm btn-block"
+                onclick="navigator.clipboard.writeText('${linkEquipeEmp}'); this.textContent='Link Copiado!';">
+                Copiar Link Equipe
+              </button>
+
+              <button type="button" class="btn-sm btn-block"
+                onclick="desativarEmpresa('${emp.id}')">
+                Pausar
+              </button>
+            </div>
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
     }
 
-    const inscritosEmpresa = todasInscricoes.filter(
-      i => i.empresa_id === emp.id
-    );
+    function renderAgendamentos(lista) {
+      const tbody = document.getElementById("tbody-agendamentos");
+      tbody.innerHTML = "";
+      document.getElementById("stat-agendamentos").textContent = lista.length;
 
-    const totalInscritosValor = inscritosEmpresa.reduce(
-      (acc, i) => acc + (Number(i.valor_servico) || 0),
-      0
-    );
+      const baseUrl = window.location.href.substring(
+        0,
+        window.location.href.lastIndexOf("/") + 1
+      );
 
-    const cortes30 = emp.qtd_cortes_30 || 0;
-    const combos45 = emp.qtd_corte_barba_45 || 0;
+      lista.forEach((ag) => {
+        const dataFmt = ag.data_horario
+          ? new Date(ag.data_horario).toLocaleString("pt-BR", {
+              dateStyle: "short",
+              timeStyle: "short"
+            })
+          : "-";
 
-    const totalFechadoManual = cortes30 * 30 + combos45 * 45;
+        const inscritosVisita = todasInscricoes.filter(
+          (i) => i.agendamento_id === ag.id
+        );
 
-    const totalExibido = totalFechadoManual > 0
-      ? totalFechadoManual
-      : totalInscritosValor;
+        const finalizadosVisita = inscritosVisita.filter(
+          (i) => Boolean(i.atendimento_concluido)
+        ).length;
 
-    const totalCalculado = totalExibido.toFixed(2).replace(".", ",");
+        const somaInscritos = inscritosVisita.reduce(
+          (acc, item) => acc + (Number(item.valor_servico) || 0),
+          0
+        );
 
-    const planoTexto = emp.plano_escolhido ||
-      (emp.usou_plano_estreia ? "Plano Estreia" : "Plano Essencial");
+        const valorExibir = inscritosVisita.length > 0
+          ? somaInscritos
+          : Number(ag.valor_final || 0);
 
-    const flagEstreia = emp.usou_plano_estreia
-      ? `<span class="status-pill status-pendente">Usou Estreia</span>`
-      : `<span class="status-pill status-ativa">Estreia Disponível</span>`;
+        const tagValor = inscritosVisita.length > 0
+          ? "total inscritos"
+          : "estimado";
 
-    const primeiraVisita = agendamentos
-      .filter(a => a.ciclo_id === cicloAtual?.id)
-      .sort((a, b) => Number(a.numero_visita) - Number(b.numero_visita))[0];
+        const linkVisita =
+          `${baseUrl}equipe.html?empresa=${ag.empresa_id}&visita=${ag.id}`;
 
-    const dataPref = primeiraVisita?.data_horario
-      ? `<br><small style="color:var(--navy);">📅 Data de início do ciclo: ${new Date(primeiraVisita.data_horario).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</small>`
-      : "";
+        const ciclo = listaCiclosAdmin.find(
+          (c) => c.id === ag.ciclo_id
+        );
 
-    const baseUrl = window.location.href.substring(
-      0,
-      window.location.href.lastIndexOf("/") + 1
-    );
+        const limiteVisitas = Number(ciclo?.limite_visitas || 3);
+        const numeroVisita = Number(ag.numero_visita || 1);
 
-    const linkEquipeEmp = `${baseUrl}equipe.html?empresa=${emp.id}`;
+        const cicloEncerrado = ciclo?.status === "encerrado";
+        const concluido = cicloEncerrado || ag.status === "concluido";
 
-    const tr = document.createElement("tr");
+        const etapaLabel = ag.ciclo_id
+          ? `Visita ${numeroVisita}/${limiteVisitas}`
+          : "Visita sem ciclo";
 
-    tr.innerHTML = `
-  <td data-label="Data/Hora">
-    ${dataFmt}
-  </td>
+        const botaoAcao = ag.ciclo_id && !concluido
+          ? `<button
+               type="button"
+               class="btn-sm btn-approve"
+               onclick="finalizarVisita('${ag.id}')">
+               Finalizar visita ${numeroVisita} de ${limiteVisitas}
+             </button>`
+          : concluido
+            ? `<span class="status-pill status-ativa">Ciclo concluído</span>`
+            : `<span class="status-pill status-pendente">Registro antigo</span>`;
 
-  <td data-label="Empresa e Endereço">
-    <strong>${escaparHtml(ag.empresas_parceiras?.nome_empresa || "Empresa")}</strong>
-    <br>
-    <small>${escaparHtml(ag.empresas_parceiras?.endereco || "Endereço não informado")}</small>
-  </td>
+        const dataConclusao = ag.concluido_em
+          ? `<br><small style="color:var(--text-muted)">Concluída em: ${new Date(ag.concluido_em).toLocaleString("pt-BR")}</small>`
+          : "";
 
-  <td data-label="Responsável e Inscritos">
-    ${escaparHtml(ag.empresas_parceiras?.nome_responsavel || "-")}
-    <br>
-    ${montarHtmlListaInscritos(inscritosVisita)}
-  </td>
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td data-label="Data/Hora">
+            ${escaparHtml(dataFmt)}
+          </td>
 
-  <td data-label="Plano / Serviço">
-    ${inscritosVisita.length} funcionário(s) inscrito(s)
-  </td>
+          <td data-label="Empresa e Endereço">
+            <strong>${escaparHtml(ag.empresas_parceiras?.nome_empresa || "Empresa")}</strong>
+            <br>
+            <small>${escaparHtml(ag.empresas_parceiras?.endereco || "Endereço não informado")}</small>
+          </td>
 
-  <td data-label="Etapa / Ação">
-    <strong>${etapaLabel}</strong>
-    <br>
-    ${botaoAcao}
-    ${dataConclusao}
-    <br>
-    <a href="${linkVisita}" target="_blank" rel="noopener noreferrer">Abrir equipe</a>
-  </td>
+          <td data-label="Responsável e Inscritos">
+            ${escaparHtml(ag.funcionario_nome || ag.empresas_parceiras?.nome_responsavel || "-")}
+            <br>
+            ${montarHtmlListaInscritos(inscritosVisita, ag.qtd_funcionarios)}
+          </td>
 
-  <td data-label="Total">
-    R$ ${valorExibir.toFixed(2).replace(".", ",")}
-    <br>
-    <small>${tagValor}</small>
-  </td>
-`;
+          <td data-label="Planos Escolhidos">
+            <strong>${escaparHtml(resumirPlanosEscolhidos(inscritosVisita))}</strong><br>
+            <small style="color:var(--text-muted)">${inscritosVisita.length} inscrito(s) • ${finalizadosVisita} finalizado(s)</small>
+          </td>
 
-    tbody.appendChild(tr);
-  });
-}
+          <td data-label="Etapa / Ação">
+            <strong>${escaparHtml(etapaLabel)}</strong>
+            <br>
+            ${botaoAcao}
+            ${dataConclusao}
+            <br>
+            <a href="${linkVisita}" target="_blank" rel="noopener noreferrer">Abrir link da equipe</a>
+          </td>
 
-function renderAgendamentos(lista) {
-  const tbody = document.getElementById("tbody-agendamentos");
-  tbody.innerHTML = "";
-  document.getElementById("stat-agendamentos").textContent = lista.length;
+          <td data-label="Total">
+            <strong>R$ ${valorExibir.toFixed(2).replace(".", ",")}</strong>
+            <br>
+            <small>${escaparHtml(tagValor)}</small>
+          </td>
+        `;
 
-  const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
+        tbody.appendChild(tr);
+      });
+    }
 
-  lista.forEach((ag) => {
-    const dataFmt = new Date(ag.data_horario).toLocaleString("pt-BR", {
-      dateStyle: "short",
-      timeStyle: "short"
-    });
+    async function finalizarVisita(agendamentoId) {
+      const confirmar = confirm(
+        "Deseja realmente finalizar esta visita? Essa ação atualizará o ciclo da empresa."
+      );
 
-    const inscritosVisita = todasInscricoes.filter(
-      (i) => i.agendamento_id === ag.id
-    );
+      if (!confirmar) return;
 
-    const somaInscritos = inscritosVisita.reduce(
-      (acc, item) => acc + (Number(item.valor_servico) || 0),
-      0
-    );
+      try {
+        const { data, error } = await supabaseClient.rpc(
+          "finalizar_visita_corporativa",
+          {
+            p_agendamento_id: agendamentoId
+          }
+        );
 
-    const valorExibir = inscritosVisita.length > 0
-      ? somaInscritos
-      : Number(ag.valor_final || 0);
+        if (error) {
+          console.error("Erro ao finalizar visita:", error);
+          alert("Não foi possível finalizar a visita: " + error.message);
+          return;
+        }
 
-    const tagValor = inscritosVisita.length > 0
-      ? "real inscritos"
-      : "estimado";
+        if (data && data.sucesso === false) {
+          alert(data.mensagem || data.erro || "A visita não pôde ser finalizada.");
+          return;
+        }
 
-    const linkVisita =
-      `${baseUrl}equipe.html?empresa=${ag.empresa_id}&visita=${ag.id}`;
-
-    const ciclo = listaCiclosAdmin.find(
-      (c) => c.id === ag.ciclo_id
-    );
-
-    const limiteVisitas = Number(ciclo?.limite_visitas || 3);
-    const numeroVisita = Number(ag.numero_visita || 1);
-    const visitasFeitas = Number(ciclo?.visitas_realizadas || 0);
-
-    const cicloEncerrado = ciclo?.status === "encerrado";
-    const visitaConcluida = cicloEncerrado ||
-      (ag.status === "concluido");
-
-    const etapaLabel = ag.ciclo_id
-      ? `Visita ${numeroVisita}/${limiteVisitas}`
-      : "Visita sem ciclo";
-
-const concluido = visitaConcluida;
-
-    const botaoAcao = ag.ciclo_id && !concluido
-  ? `<button
-       type="button"
-       class="btn-sm btn-approve"
-       onclick="finalizarVisita('${ag.id}')">
-           Finalizar visita ${numeroVisita} de ${limiteVisitas}
-     </button>`
-  : concluido
-    ? `<span class="status-pill status-ativa">Ciclo concluído</span>`
-    : `<span class="status-pill status-pendente">Registro antigo</span>`;
-
-    const dataConclusao = ag.concluido_em
-      ? `<br><small style="color:var(--text-muted)">Concluída em: ${new Date(ag.concluido_em).toLocaleString("pt-BR")}</small>`
-      : "";
-
-    const tr = document.createElement("tr");
-
-    
-tr.innerHTML = `
-  <td data-label="Empresa">
-    <strong>${escaparHtml(emp.nome_empresa)}</strong><br>
-    <small style="color:var(--text-muted)">CNPJ: ${escaparHtml(emp.cnpj || "Não inf.")}</small><br>
-    <small style="color:var(--gold); font-weight:600;">📍 ${escaparHtml(emp.endereco || "Endereço não inf.")}</small>
-    ${dataPref}
-    ${montarHtmlListaInscritos(inscritosEmpresa, emp.qtd_funcionarios)}
-  </td>
-
-  <td data-label="Plano utilizado">
-    <span class="plano-pill">${escaparHtml(planoTexto)}</span><br>
-    ${flagEstreia}
-  </td>
-
-  <td data-label="Atendimentos e total">
-    <strong>${emp.qtd_funcionarios} vagas</strong><br>
-    <small style="color:var(--text-muted)">${cortes30}× Corte • ${combos45}× C+B</small><br>
-    <strong style="color:var(--navy);">Total: R$ ${totalCalculado}</strong>
-  </td>
-
-  <td data-label="Responsável">
-    ${escaparHtml(emp.nome_responsavel || "-")}<br>
-    <small style="color:var(--text-muted)">${escaparHtml(emp.contato_whatsapp || "-")}</small>
-  </td>
-
-  <td data-label="Ciclo">
-    ${badgePacote}
-  </td>
-
-  <td data-label="Cadastro">
-    <span class="status-pill status-${emp.status}">${escaparHtml(emp.status)}</span>
-  </td>
-
-  <td data-label="Ações">
-    <div class="acoes-empresa-mobile">
-      <button class="btn-sm btn-approve"
-        onclick="ativarEmpresa('${emp.id}', '${emp.contato_whatsapp}', '${emp.nome_empresa.replace(/'/g, "\\'")}', '${emp.cnpj || ""}', '${planoTexto.replace(/'/g, "\\'")}')">
-        Ativar
-      </button>
-
-      <button class="btn-sm btn-block"
-        onclick="navigator.clipboard.writeText('${linkEquipeEmp}'); this.textContent='Link Copiado!';">
-        Copiar Link Equipe
-      </button>
-
-      <button class="btn-sm btn-block"
-        onclick="desativarEmpresa('${emp.id}')">
-        Pausar
-      </button>
-    </div>
-  </td>
-`;
-
-tbody.appendChild(tr);
-  });
-}
-
-async function finalizarVisita(agendamentoId) {
-  const confirmar = confirm(
-    "Deseja realmente finalizar esta visita? Essa ação atualizará o ciclo da empresa."
-  );
-
-  if (!confirmar) return;
-
-  try {
-    const { data, error } = await supabaseClient.rpc(
-      "finalizar_visita_corporativa",
-      {
-        p_agendamento_id: agendamentoId
+        alert(data?.mensagem || "Visita finalizada com sucesso!");
+        await carregarDados();
+      } catch (erro) {
+        console.error("Erro inesperado:", erro);
+        alert("Ocorreu um erro ao finalizar a visita.");
       }
-    );
-
-    if (error) {
-      console.error("Erro ao finalizar visita:", error);
-      alert("Não foi possível finalizar a visita: " + error.message);
-      return;
     }
-
-    if (data && data.sucesso === false) {
-      alert(data.mensagem || data.erro || "A visita não pôde ser finalizada.");
-      return;
-    }
-
-    alert(data?.mensagem || "Visita finalizada com sucesso!");
-
-    await carregarDados();
-
-  } catch (erro) {
-    console.error("Erro inesperado:", erro);
-    alert("Ocorreu um erro ao finalizar a visita.");
-  }
-}
 
     // =========================================================
     // GERENCIAMENTO DE FOTOS DA VITRINE (CRIAR / EDITAR / EXCLUIR)
@@ -997,69 +1008,66 @@ async function finalizarVisita(agendamentoId) {
     // =========================================================
     // PLANOS CORPORATIVOS
     // =========================================================
-    
-function renderPlanosAdmin(lista) {
-  listaPlanosAdmin = lista;
+    function renderPlanosAdmin(lista) {
+      listaPlanosAdmin = lista;
 
-  const tbody = document.getElementById("tbody-planos-admin");
-  if (!tbody) return;
+      const tbody = document.getElementById("tbody-planos-admin");
+      if (!tbody) return;
 
-  tbody.innerHTML = "";
+      tbody.innerHTML = "";
 
-  lista.forEach((p) => {
-    const vCorte = Number(p.valor_corte).toFixed(2).replace(".", ",");
+      lista.forEach((p) => {
+        const vBase = Number(p.valor_corte).toFixed(2).replace(".", ",");
+        const vExtra = p.valor_corte_barba
+          ? `Alternativo: R$ ${Number(p.valor_corte_barba).toFixed(2).replace(".", ",")}`
+          : "Valor único";
 
-    const vCombo = p.valor_corte_barba
-      ? `Corte / Corte e Barba: R$ ${Number(p.valor_corte_barba).toFixed(2).replace(".", ",")}`
-      : "Valor único";
+        const regraLabel = p.tipo === "estreia"
+          ? "1 uso por CNPJ"
+          : "Uso recorrente";
 
-    const regraLabel = p.tipo === "estreia"
-      ? "1 uso por CNPJ"
-      : "Uso recorrente";
+        const statusPill = p.ativo
+          ? `<span class="status-pill status-ativa">Ativo no site</span>`
+          : `<span class="status-pill status-inativa">Oculto</span>`;
 
-    const statusPill = p.ativo
-      ? `<span class="status-pill status-ativa">Ativo no site</span>`
-      : `<span class="status-pill status-inativa">Oculto</span>`;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td data-label="Plano">
+            <strong>${escaparHtml(p.nome || "-")}</strong>
+            <br>
+            <small>${escaparHtml(p.subtitulo || "")}</small>
+          </td>
 
-    const tr = document.createElement("tr");
+          <td data-label="Regra">
+            ${escaparHtml(regraLabel)}
+          </td>
 
-    tr.innerHTML = `
-      <td data-label="Plano">
-        <strong>${escaparHtml(p.nome || "-")}</strong>
-        <br>
-        <small>${escaparHtml(p.subtitulo || "")}</small>
-      </td>
+          <td data-label="Valor">
+            R$ ${vBase}
+            <br>
+            <small>${escaparHtml(vExtra)}</small>
+          </td>
 
-      <td data-label="Tipo">
-        ${escaparHtml(regraLabel)}
-      </td>
+          <td data-label="Status">
+            ${statusPill}
+          </td>
 
-      <td data-label="Valor">
-        R$ ${vCorte}
-        <br>
-        <small>${escaparHtml(vCombo)}</small>
-      </td>
+          <td data-label="Ações">
+            <div class="acoes-plano-mobile">
+              <button type="button" class="btn-sm btn-approve" onclick="editarPlano('${p.id}')">Editar</button>
+              <button type="button" class="btn-sm btn-block" onclick="alternarStatusPlano('${p.id}', ${!p.ativo})">
+                ${p.ativo ? "Desativar" : "Ativar"}
+              </button>
+              <button type="button" class="btn-sm btn-block" style="color: #dc2626;" onclick="excluirPlano('${p.id}', '${escaparHtml(p.nome || "")}')">
+                Excluir
+              </button>
+            </div>
+          </td>
+        `;
 
-      <td data-label="Status">
-        ${statusPill}
-      </td>
-
-      <td data-label="Ações">
-        <div class="acoes-plano-mobile">
-          <button onclick="editarPlano('${p.id}')">Editar</button>
-          <button onclick="alternarStatusPlano('${p.id}', ${!p.ativo})">
-            ${p.ativo ? "Desativar" : "Ativar"}
-          </button>
-          <button onclick="excluirPlano('${p.id}', '${escaparHtml(p.nome || "")}')">
-            Excluir
-          </button>
-        </div>
-      </td>
-    `;
-
-    tbody.appendChild(tr);
-  });
-}
+        tbody.appendChild(tr);
+      });
+    }
 
     function editarPlano(id) {
       const plano = listaPlanosAdmin.find((p) => p.id === id);
@@ -1170,41 +1178,6 @@ function renderPlanosAdmin(lista) {
       carregarDados();
     }
 
-    async function registrarFechamentoPacote(id, nomeEmpresa, cortesAtuais, combosAtuais) {
-      const novoCortes = parseInt(prompt(`Quantos CORTES (R$ 30,00 cada) foram realizados para ${nomeEmpresa}?`, cortesAtuais), 10);
-      if (isNaN(novoCortes) || novoCortes < 0) return;
-
-      const novoCombos = parseInt(prompt(`Quantos CORTE + BARBA (R$ 45,00 cada) foram realizados para ${nomeEmpresa}?`, combosAtuais), 10);
-      if (isNaN(novoCombos) || novoCombos < 0) return;
-
-      const encerrarAgora = confirm("Deseja marcar o ciclo (3 datas) como ENCERRADO para cobrança final?");
-      const totalFinal = (novoCortes * 30) + (novoCombos * 45);
-
-      const payloadUpdate = {
-        qtd_cortes_30: novoCortes,
-        qtd_corte_barba_45: novoCombos,
-        valor_total_pacote: totalFinal,
-        pacote_encerrado: encerrarAgora
-      };
-
-      if (encerrarAgora) {
-        payloadUpdate.visitas_realizadas = 3;
-      }
-
-      const { error } = await supabaseClient
-        .from("empresas_parceiras")
-        .update(payloadUpdate)
-        .eq("id", id);
-
-      if (error) {
-        alert("Erro ao atualizar pacote: " + error.message);
-        return;
-      }
-
-      alert(`Atualizado! Total a cobrar ao final: R$ ${totalFinal.toFixed(2).replace(".", ",")}.`);
-      carregarDados();
-    }
-
     async function ativarEmpresa(id, whatsapp, nomeEmpresa, cnpj, planoTexto) {
       const { error } = await supabaseClient
         .from("empresas_parceiras")
@@ -1219,7 +1192,7 @@ function renderPlanosAdmin(lista) {
       carregarDados();
       if (confirm(`Empresa ${nomeEmpresa} ativada! Deseja enviar a confirmação no WhatsApp do responsável agora?`)) {
         const msg = encodeURIComponent(
-          `Olá! O cadastro da *${nomeEmpresa}* (CNPJ: ${cnpj}) foi aprovado no *${planoTexto}*.\n\n` +
+          `Olá! O cadastro da *${nomeEmpresa}* (CNPJ: ${cnpj}) foi aprovado (${planoTexto}).\n\n` +
           `Agora você já pode agendar suas visitas direto pelo portal usando o seu CNPJ!`
         );
         window.open(`https://wa.me/55${whatsapp.replace(/\D/g, "")}?text=${msg}`, "_blank");
