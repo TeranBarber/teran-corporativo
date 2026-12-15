@@ -52,7 +52,7 @@ function formatarDataHoraBR(isoStr) {
 }
 
 async function carregarOpcoesServico(empresa) {
-  selectServico.innerHTML = '<option value="">Selecione seu plano / serviço...</option>';
+  selectServico.innerHTML = '<option value="">Selecione seu plano...</option>';
 
   const isEstreia =
     empresa.usou_plano_estreia === true ||
@@ -69,13 +69,11 @@ async function carregarOpcoesServico(empresa) {
       {
         nome: isEstreia ? "Plano Estreia" : "Plano Essencial",
         tipo: isEstreia ? "estreia" : "essencial",
-        valor_corte: isEstreia ? 10 : 30,
-        valor_corte_barba: isEstreia ? null : 45
+        valor_corte: isEstreia ? 10 : 30
       }
     ];
   }
 
-  // Se o CNPJ já usou o plano de estreia, oculta planos do tipo "estreia"
   const planosDisponiveis = isEstreia
     ? planos.filter((p) => p.tipo !== "estreia" && !/estreia/i.test(p.nome || ""))
     : planos;
@@ -83,32 +81,14 @@ async function carregarOpcoesServico(empresa) {
   const listaFinal = planosDisponiveis.length > 0 ? planosDisponiveis : planos;
 
   listaFinal.forEach((plano) => {
-    const nomePlano = plano.nome || "Plano Corporativo";
-    const valorCorte = Number(plano.valor_corte) || 0;
-    const vCorteFmt = valorCorte.toFixed(2).replace(".", ",");
-    const temCombo = plano.valor_corte_barba && Number(plano.valor_corte_barba) > 0;
+    const nomePlano = (plano.nome || "Plano Corporativo").trim();
+    const valorBase = Number(plano.valor_corte) || 0;
 
-    if (temCombo) {
-      const optCorte = document.createElement("option");
-      optCorte.value = `${nomePlano} — Corte (R$ ${vCorteFmt})`;
-      optCorte.setAttribute("data-valor", String(valorCorte));
-      optCorte.textContent = optCorte.value;
-      selectServico.appendChild(optCorte);
-
-      const valorCombo = Number(plano.valor_corte_barba);
-      const vComboFmt = valorCombo.toFixed(2).replace(".", ",");
-      const optCombo = document.createElement("option");
-      optCombo.value = `${nomePlano} — Corte e Barba (R$ ${vComboFmt})`;
-      optCombo.setAttribute("data-valor", String(valorCombo));
-      optCombo.textContent = optCombo.value;
-      selectServico.appendChild(optCombo);
-    } else {
-      const optUnico = document.createElement("option");
-      optUnico.value = `${nomePlano} — R$ ${vCorteFmt}`;
-      optUnico.setAttribute("data-valor", String(valorCorte));
-      optUnico.textContent = optUnico.value;
-      selectServico.appendChild(optUnico);
-    }
+    const opt = document.createElement("option");
+    opt.value = nomePlano;
+    opt.setAttribute("data-valor", String(valorBase));
+    opt.textContent = nomePlano;
+    selectServico.appendChild(opt);
   });
 }
 
@@ -159,11 +139,10 @@ function renderizarQrCodeInscricao(inscricaoCriada) {
     });
   }
 
-  const valorFmt = (Number(inscricaoCriada.valor_servico) || 0).toFixed(2).replace(".", ",");
   resumoQrEl.innerHTML = `
     <strong>Funcionário:</strong> ${inscricaoCriada.nome_funcionario}<br>
     <strong>Empresa:</strong> ${dadosEmpresaAtual?.nome_empresa || ""}<br>
-    <strong>Plano / Serviço:</strong> ${inscricaoCriada.servico_escolhido} (R$ ${valorFmt})
+    <strong>Plano escolhido:</strong> ${inscricaoCriada.servico_escolhido}
   `;
   areaQrEl.classList.remove("hidden");
 }
@@ -208,7 +187,7 @@ async function inicializarPaginaEquipe() {
   }
 
   tituloEmpresaEl.textContent = empresa.nome_empresa;
-  badgePlanoEl.textContent = empresa.usou_plano_estreia ? "PLANO ESTREIA" : "PLANO CORPORATIVO";
+  badgePlanoEl.textContent = "PLANO CORPORATIVO";
   infoDataLocalEl.innerHTML = `
     📅 <strong>Data e Horário:</strong> ${formatarDataHoraBR(dataHorarioRef)}<br>
     📍 <strong>Local:</strong> ${empresa.endereco}
@@ -232,7 +211,7 @@ formInscricao?.addEventListener("submit", async (e) => {
   const valor = parseFloat(opt?.getAttribute("data-valor")) || 0;
 
   if (nome.length < 3 || whatsappLimpo.length < 10 || !servico) {
-    msgInscricao.textContent = "Preencha seu nome completo, WhatsApp com DDD e escolha um plano/serviço.";
+    msgInscricao.textContent = "Preencha seu nome completo, WhatsApp com DDD e escolha um plano.";
     msgInscricao.className = "feedback-msg error";
     msgInscricao.classList.remove("hidden");
     return;
@@ -242,32 +221,35 @@ formInscricao?.addEventListener("submit", async (e) => {
   btnEnviar.textContent = "Confirmando vaga e gerando QR Code...";
 
   const { data: inscricaoId, error } = await supabaseClient
-  .rpc("cadastrar_funcionario_corporativo", {
-    p_empresa_id: empresaId,
-    p_agendamento_id: visitaId || null,
-    p_nome: nome,
-    p_whatsapp: whatsappLimpo,
-    p_servico: servico,
-    p_valor: valor
-  });
+    .rpc("cadastrar_funcionario_corporativo", {
+      p_empresa_id: empresaId,
+      p_agendamento_id: visitaId || null,
+      p_nome: nome,
+      p_whatsapp: whatsappLimpo,
+      p_servico: servico,
+      p_valor: valor
+    });
 
-const inscricaoCriada = inscricaoId
-  ? {
-      id: inscricaoId,
-      nome_funcionario: nome,
-      servico_escolhido: servico,
-      valor_servico: valor
-    }
-  : null;
+  const inscricaoCriada = inscricaoId
+    ? {
+        id: inscricaoId,
+        nome_funcionario: nome,
+        servico_escolhido: servico,
+        valor_servico: valor
+      }
+    : null;
 
   btnEnviar.disabled = false;
   btnEnviar.textContent = "Confirmar Minha Vaga e Gerar QR Code";
 
   if (error || !inscricaoCriada) {
     console.error("Erro na inscrição:", error);
-    msgInscricao.textContent = error?.message?.includes("idx_inscricao_unica_celular")
+    const detalheErro = error?.message || "";
+    msgInscricao.textContent = detalheErro.includes("idx_inscricao_unica_celular")
       ? "Este número de WhatsApp já está inscrito nesta visita."
-      : "Não foi possível registrar sua vaga. Tente novamente.";
+      : detalheErro
+        ? `Não foi possível registrar: ${detalheErro}`
+        : "Não foi possível registrar sua vaga. Tente novamente.";
     msgInscricao.className = "feedback-msg error";
     msgInscricao.classList.remove("hidden");
     return;
@@ -278,7 +260,7 @@ const inscricaoCriada = inscricaoId
 
   msgInscricao.innerHTML = `
     <strong>Vaga confirmada com sucesso, ${nome}!</strong><br>
-    Plano / Serviço escolhido: <strong>${servico}</strong>.
+    Plano escolhido: <strong>${servico}</strong>.
   `;
   msgInscricao.className = "feedback-msg success";
   msgInscricao.classList.remove("hidden");
