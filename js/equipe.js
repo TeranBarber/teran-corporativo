@@ -147,6 +147,8 @@ function renderizarQrCodeInscricao(inscricaoCriada) {
   areaQrEl.classList.remove("hidden");
 }
 
+let visitaIdEfetivo = visitaId;
+
 async function inicializarPaginaEquipe() {
   if (!empresaId) {
     loadingEl.classList.add("hidden");
@@ -172,17 +174,34 @@ async function inicializarPaginaEquipe() {
   limiteVagasAtual = empresa.qtd_funcionarios || 5;
   let dataHorarioRef = empresa.data_horario_preferencial;
 
-  if (visitaId) {
+  if (visitaIdEfetivo) {
     const { data: visita } = await supabaseClient
       .from("agendamentos_corporativos")
       .select("*")
-      .eq("id", visitaId)
+      .eq("id", visitaIdEfetivo)
       .single();
 
     if (visita) {
       dadosVisitaAtual = visita;
       limiteVagasAtual = visita.qtd_funcionarios || limiteVagasAtual;
       dataHorarioRef = visita.data_horario || dataHorarioRef;
+    }
+  } else {
+    // Se o link veio só com ?empresa=..., busca a próxima visita não concluída da empresa
+    const { data: visitaAberta } = await supabaseClient
+      .from("agendamentos_corporativos")
+      .select("*")
+      .eq("empresa_id", empresaId)
+      .neq("status", "concluido")
+      .order("data_horario", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (visitaAberta) {
+      dadosVisitaAtual = visitaAberta;
+      visitaIdEfetivo = visitaAberta.id;
+      limiteVagasAtual = visitaAberta.qtd_funcionarios || limiteVagasAtual;
+      dataHorarioRef = visitaAberta.data_horario || dataHorarioRef;
     }
   }
 

@@ -39,88 +39,88 @@
     .acoes-empresa-mobile, .acoes-plano-mobile { display: flex; flex-direction: column; gap: 6px; }
 
     @media (max-width: 768px) {
-  .stats-grid,
-  .plan-admin-grid {
-    grid-template-columns: 1fr;
-  }
+      .stats-grid,
+      .plan-admin-grid {
+        grid-template-columns: 1fr;
+      }
 
-  body {
-    overflow-x: hidden;
-  }
+      body {
+        overflow-x: hidden;
+      }
 
-  .table-box {
-    overflow-x: visible;
-    border-radius: 12px;
-  }
+      .table-box {
+        overflow-x: visible;
+        border-radius: 12px;
+      }
 
-  table,
-  thead,
-  tbody,
-  tr,
-  th,
-  td {
-    display: block;
-    width: 100%;
-    min-width: 0 !important;
-    box-sizing: border-box;
-  }
+      table,
+      thead,
+      tbody,
+      tr,
+      th,
+      td {
+        display: block;
+        width: 100%;
+        min-width: 0 !important;
+        box-sizing: border-box;
+      }
 
-  thead {
-    display: none;
-  }
+      thead {
+        display: none;
+      }
 
-  tr {
-    padding: 14px;
-    border-bottom: 6px solid #f1f5f9;
-    background: #ffffff;
-  }
+      tr {
+        padding: 14px;
+        border-bottom: 6px solid #f1f5f9;
+        background: #ffffff;
+      }
 
-  tr:last-child {
-    border-bottom: none;
-  }
+      tr:last-child {
+        border-bottom: none;
+      }
 
-  td {
-    padding: 6px 0;
-    border-bottom: 1px dashed #e2e8f0;
-    font-size: 0.86rem;
-    overflow-wrap: break-word;
-    word-break: normal;
-  }
+      td {
+        padding: 6px 0;
+        border-bottom: 1px dashed #e2e8f0;
+        font-size: 0.86rem;
+        overflow-wrap: break-word;
+        word-break: normal;
+      }
 
-  td:last-child {
-    border-bottom: none;
-    padding-top: 10px;
-  }
+      td:last-child {
+        border-bottom: none;
+        padding-top: 10px;
+      }
 
-  td::before {
-    content: attr(data-label);
-    display: block;
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--text-muted);
-    margin-bottom: 3px;
-  }
+      td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-muted);
+        margin-bottom: 3px;
+      }
 
-  .status-pill,
-  .plano-pill {
-    white-space: normal;
-    word-break: normal;
-    line-height: 1.35;
-  }
+      .status-pill,
+      .plano-pill {
+        white-space: normal;
+        word-break: normal;
+        line-height: 1.35;
+      }
 
-  td button,
-  .btn-sm {
-    width: 100%;
-    white-space: normal;
-    text-align: center;
-  }
+      td button,
+      .btn-sm {
+        width: 100%;
+        white-space: normal;
+        text-align: center;
+      }
 
-  .foto-admin-item img {
-    height: 140px;
-  }
-}
+      .foto-admin-item img {
+        height: 140px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -375,6 +375,12 @@
         .replace(/"/g, "&quot;");
     }
 
+    function limparNomePlano(texto) {
+      return String(texto || "Plano não informado")
+        .replace(/\s*—\s*R\$\s*[\d,.]+/gi, "")
+        .trim();
+    }
+
     function formatarZap(num) {
       const d = String(num || "").replace(/\D/g, "");
       if (d.length === 11) return d.replace(/^(\d{2})(\d{5})(\d{4})$/, "($1) $2-$3");
@@ -513,7 +519,7 @@
       if (!listaIns || listaIns.length === 0) return "Aguardando escolha da equipe";
       const mapa = new Map();
       listaIns.forEach((item) => {
-        const nomePlano = (item.servico_escolhido || "Plano não informado").trim();
+        const nomePlano = limparNomePlano(item.servico_escolhido);
         mapa.set(nomePlano, (mapa.get(nomePlano) || 0) + 1);
       });
       return Array.from(mapa.entries())
@@ -531,12 +537,13 @@
 
       const itensLi = listaIns
         .map((ins) => {
+          const nomePlano = limparNomePlano(ins.servico_escolhido);
           const vFmt = Number(ins.valor_servico || 0).toFixed(2).replace(".", ",");
           const statusAtend = ins.atendimento_concluido
             ? `<strong style="color:#059669;">[Finalizado]</strong>`
             : `<span style="color:#b45309;">[Aguardando]</span>`;
 
-          return `<li><strong>${escaparHtml(ins.nome_funcionario)}</strong> (${formatarZap(ins.whatsapp_funcionario)}) — <strong>${escaparHtml(ins.servico_escolhido)}</strong> (R$ ${vFmt}) ${statusAtend}</li>`;
+          return `<li><strong>${escaparHtml(ins.nome_funcionario)}</strong> (${formatarZap(ins.whatsapp_funcionario)}) — <strong>${escaparHtml(nomePlano)}</strong> (R$ ${vFmt}) ${statusAtend}</li>`;
         })
         .join("");
 
@@ -553,133 +560,147 @@
     }
 
     function renderEmpresas(lista, agendamentos = []) {
-  const tbody = document.getElementById("tbody-empresas");
-  tbody.innerHTML = "";
+      const tbody = document.getElementById("tbody-empresas");
+      tbody.innerHTML = "";
 
-  document.getElementById("stat-ativas").textContent =
-    lista.filter((e) => e.status === "ativa").length;
+      document.getElementById("stat-ativas").textContent =
+        lista.filter((e) => e.status === "ativa").length;
 
-  document.getElementById("stat-pendentes").textContent =
-    lista.filter((e) => e.status === "pendente").length;
+      document.getElementById("stat-pendentes").textContent =
+        lista.filter((e) => e.status === "pendente").length;
 
-  const baseUrl = window.location.href.substring(
-    0,
-    window.location.href.lastIndexOf("/") + 1
-  );
-
-  lista.forEach((emp) => {
-    const cicloAtual =
-      listaCiclosAdmin.find((c) => c.id === emp.ciclo_ativo_id) ||
-      listaCiclosAdmin.find(
-        (c) => c.empresa_id === emp.id && c.status === "aberto"
+      const baseUrl = window.location.href.substring(
+        0,
+        window.location.href.lastIndexOf("/") + 1
       );
 
-    const visitasFeitas = Number(cicloAtual?.visitas_realizadas || 0);
-    const limiteVisitas = Number(cicloAtual?.limite_visitas || 3);
+      lista.forEach((emp) => {
+        const cicloAtual =
+          listaCiclosAdmin.find((c) => c.id === emp.ciclo_ativo_id) ||
+          listaCiclosAdmin.find(
+            (c) => c.empresa_id === emp.id && c.status === "aberto"
+          ) ||
+          listaCiclosAdmin.find((c) => c.empresa_id === emp.id);
 
-    let badgePacote;
-    if (cicloAtual?.status === "encerrado") {
-      badgePacote = `<span class="status-pill status-inativa">Ciclo encerrado (${visitasFeitas}/${limiteVisitas})</span>`;
-    } else if (cicloAtual?.status === "aberto") {
-      badgePacote = `<span class="status-pill status-pendente">Em andamento (${visitasFeitas}/${limiteVisitas})</span>`;
-    } else {
-      badgePacote = `<span class="status-pill status-pendente">Sem ciclo ativo</span>`;
+        const visitasDoCiclo = agendamentos.filter((a) =>
+          cicloAtual ? a.ciclo_id === cicloAtual.id : a.empresa_id === emp.id
+        );
+
+        const maiorVisitaAgendada = visitasDoCiclo.reduce(
+          (max, a) => Math.max(max, Number(a.numero_visita) || 0),
+          0
+        );
+
+        const visitasFeitas = Number(cicloAtual?.visitas_realizadas || 0);
+        const limiteVisitas = Number(cicloAtual?.limite_visitas || 3);
+        const visitaAtualExibida = Math.max(visitasFeitas, maiorVisitaAgendada, visitasDoCiclo.length > 0 ? 1 : 0);
+
+        let badgePacote;
+        if (cicloAtual?.status === "encerrado") {
+          badgePacote = `<span class="status-pill status-inativa">Ciclo encerrado (${visitasFeitas}/${limiteVisitas})</span>`;
+        } else if (cicloAtual?.status === "aberto" || visitaAtualExibida > 0) {
+          badgePacote = `
+            <span class="status-pill status-pendente">Visita ${visitaAtualExibida}/${limiteVisitas}</span><br>
+            <small style="color:var(--text-muted)">Concluídas: ${visitasFeitas}/${limiteVisitas}</small>
+          `;
+        } else {
+          badgePacote = `<span class="status-pill status-pendente">Sem ciclo ativo</span>`;
+        }
+
+        const inscritosEmpresa = todasInscricoes.filter(
+          (i) => i.empresa_id === emp.id
+        );
+
+        const finalizadosEmpresa = inscritosEmpresa.filter(
+          (i) => Boolean(i.atendimento_concluido)
+        ).length;
+
+        const totalInscritosValor = inscritosEmpresa.reduce(
+          (acc, i) => acc + (Number(i.valor_servico) || 0),
+          0
+        );
+
+        const totalCalculado = totalInscritosValor.toFixed(2).replace(".", ",");
+        const resumoPlanosEmp = resumirPlanosEscolhidos(inscritosEmpresa);
+
+        const flagEstreia = emp.usou_plano_estreia
+          ? `<span class="status-pill status-pendente">Usou Estreia</span>`
+          : `<span class="status-pill status-ativa">Estreia Disponível</span>`;
+
+        const primeiraVisita = [...visitasDoCiclo].sort(
+          (a, b) => Number(a.numero_visita) - Number(b.numero_visita)
+        )[0];
+
+        const dataPref = primeiraVisita?.data_horario
+          ? `<br><small style="color:var(--navy);">📅 Início do ciclo: ${new Date(primeiraVisita.data_horario).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</small>`
+          : "";
+
+        const cadastroFmt = emp.created_at
+          ? new Date(emp.created_at).toLocaleDateString("pt-BR")
+          : "-";
+
+        const linkEquipeEmp = `${baseUrl}equipe.html?empresa=${emp.id}`;
+        const nomeSeguro = (emp.nome_empresa || "").replace(/'/g, "\\'");
+        const planoSeguro = resumoPlanosEmp.replace(/'/g, "\\'");
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td data-label="Empresa">
+            <strong>${escaparHtml(emp.nome_empresa)}</strong><br>
+            <small style="color:var(--text-muted)">CNPJ: ${escaparHtml(emp.cnpj || "Não inf.")}</small><br>
+            <small style="color:var(--gold); font-weight:600;">📍 ${escaparHtml(emp.endereco || "Endereço não inf.")}</small>
+            ${dataPref}
+            ${montarHtmlListaInscritos(inscritosEmpresa, emp.qtd_funcionarios)}
+          </td>
+
+          <td data-label="Plano utilizado">
+            <span class="plano-pill">${escaparHtml(resumoPlanosEmp)}</span><br>
+            ${flagEstreia}
+          </td>
+
+          <td data-label="Atendimentos e total">
+            <strong>${inscritosEmpresa.length}/${emp.qtd_funcionarios} inscritos</strong><br>
+            <small style="color:var(--text-muted)">${finalizadosEmpresa} finalizado(s) via QR</small><br>
+            <strong style="color:var(--navy);">Total: R$ ${totalCalculado}</strong>
+          </td>
+
+          <td data-label="Responsável">
+            ${escaparHtml(emp.nome_responsavel || "-")}<br>
+            <small style="color:var(--text-muted)">${escaparHtml(emp.contato_whatsapp || "-")}</small>
+          </td>
+
+          <td data-label="Ciclo">
+            ${badgePacote}
+          </td>
+
+          <td data-label="Cadastro">
+            ${escaparHtml(cadastroFmt)}<br>
+            <span class="status-pill status-${emp.status}">${escaparHtml(emp.status)}</span>
+          </td>
+
+          <td data-label="Ações">
+            <div class="acoes-empresa-mobile">
+              <button type="button" class="btn-sm btn-approve"
+                onclick="ativarEmpresa('${emp.id}', '${emp.contato_whatsapp}', '${nomeSeguro}', '${emp.cnpj || ""}', '${planoSeguro}')">
+                Ativar
+              </button>
+
+              <button type="button" class="btn-sm btn-block"
+                onclick="navigator.clipboard.writeText('${linkEquipeEmp}'); this.textContent='Link Copiado!';">
+                Copiar Link Equipe
+              </button>
+
+              <button type="button" class="btn-sm btn-block"
+                onclick="desativarEmpresa('${emp.id}')">
+                Pausar
+              </button>
+            </div>
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
     }
-
-    const inscritosEmpresa = todasInscricoes.filter(
-      (i) => i.empresa_id === emp.id
-    );
-
-    const finalizadosEmpresa = inscritosEmpresa.filter(
-      (i) => Boolean(i.atendimento_concluido)
-    ).length;
-
-    const totalInscritosValor = inscritosEmpresa.reduce(
-      (acc, i) => acc + (Number(i.valor_servico) || 0),
-      0
-    );
-
-    const totalCalculado = totalInscritosValor.toFixed(2).replace(".", ",");
-    const resumoPlanosEmp = resumirPlanosEscolhidos(inscritosEmpresa);
-
-    const flagEstreia = emp.usou_plano_estreia
-      ? `<span class="status-pill status-pendente">Usou Estreia</span>`
-      : `<span class="status-pill status-ativa">Estreia Disponível</span>`;
-
-    const primeiraVisita = agendamentos
-      .filter((a) => a.ciclo_id === cicloAtual?.id)
-      .sort((a, b) => Number(a.numero_visita) - Number(b.numero_visita))[0];
-
-    const dataPref = primeiraVisita?.data_horario
-      ? `<br><small style="color:var(--navy);">📅 Início do ciclo: ${new Date(primeiraVisita.data_horario).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</small>`
-      : "";
-
-    const cadastroFmt = emp.created_at
-      ? new Date(emp.created_at).toLocaleDateString("pt-BR")
-      : "-";
-
-    const linkEquipeEmp = `${baseUrl}equipe.html?empresa=${emp.id}`;
-    const nomeSeguro = (emp.nome_empresa || "").replace(/'/g, "\\'");
-    const planoSeguro = resumoPlanosEmp.replace(/'/g, "\\'");
-
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td data-label="Empresa">
-        <strong>${escaparHtml(emp.nome_empresa)}</strong><br>
-        <small style="color:var(--text-muted)">CNPJ: ${escaparHtml(emp.cnpj || "Não inf.")}</small><br>
-        <small style="color:var(--gold); font-weight:600;">📍 ${escaparHtml(emp.endereco || "Endereço não inf.")}</small>
-        ${dataPref}
-        ${montarHtmlListaInscritos(inscritosEmpresa, emp.qtd_funcionarios)}
-      </td>
-
-      <td data-label="Plano utilizado">
-        <span class="plano-pill">${escaparHtml(resumoPlanosEmp)}</span><br>
-        ${flagEstreia}
-      </td>
-
-      <td data-label="Atendimentos e total">
-        <strong>${inscritosEmpresa.length}/${emp.qtd_funcionarios} inscritos</strong><br>
-        <small style="color:var(--text-muted)">${finalizadosEmpresa} finalizado(s) via QR</small><br>
-        <strong style="color:var(--navy);">Total: R$ ${totalCalculado}</strong>
-      </td>
-
-      <td data-label="Responsável">
-        ${escaparHtml(emp.nome_responsavel || "-")}<br>
-        <small style="color:var(--text-muted)">${escaparHtml(emp.contato_whatsapp || "-")}</small>
-      </td>
-
-      <td data-label="Ciclo">
-        ${badgePacote}
-      </td>
-
-      <td data-label="Cadastro">
-        ${escaparHtml(cadastroFmt)}<br>
-        <span class="status-pill status-${emp.status}">${escaparHtml(emp.status)}</span>
-      </td>
-
-      <td data-label="Ações">
-        <div class="acoes-empresa-mobile">
-          <button type="button" class="btn-sm btn-approve"
-            onclick="ativarEmpresa('${emp.id}', '${emp.contato_whatsapp}', '${nomeSeguro}', '${emp.cnpj || ""}', '${planoSeguro}')">
-            Ativar
-          </button>
-
-          <button type="button" class="btn-sm btn-block"
-            onclick="navigator.clipboard.writeText('${linkEquipeEmp}'); this.textContent='Link Copiado!';">
-            Copiar Link Equipe
-          </button>
-
-          <button type="button" class="btn-sm btn-block"
-            onclick="desativarEmpresa('${emp.id}')">
-            Pausar
-          </button>
-        </div>
-      </td>
-    `;
-
-    tbody.appendChild(tr);
-  });
-}
 
     function renderAgendamentos(lista) {
       const tbody = document.getElementById("tbody-agendamentos");
@@ -691,6 +712,26 @@
         window.location.href.lastIndexOf("/") + 1
       );
 
+      // Identifica a primeira visita de cada empresa para absorver inscrições feitas sem ?visita=
+      const primeiraVisitaPorEmpresa = new Map();
+      lista.forEach((ag) => {
+        const atual = primeiraVisitaPorEmpresa.get(ag.empresa_id);
+        const numAg = Number(ag.numero_visita || 1);
+        const timeAg = new Date(ag.data_horario || 0).getTime();
+
+        if (!atual) {
+          primeiraVisitaPorEmpresa.set(ag.empresa_id, ag);
+          return;
+        }
+
+        const numAtual = Number(atual.numero_visita || 1);
+        const timeAtual = new Date(atual.data_horario || 0).getTime();
+
+        if (numAg < numAtual || (numAg === numAtual && timeAg < timeAtual)) {
+          primeiraVisitaPorEmpresa.set(ag.empresa_id, ag);
+        }
+      });
+
       lista.forEach((ag) => {
         const dataFmt = ag.data_horario
           ? new Date(ag.data_horario).toLocaleString("pt-BR", {
@@ -699,9 +740,16 @@
             })
           : "-";
 
-        const inscritosVisita = todasInscricoes.filter(
-          (i) => i.agendamento_id === ag.id
-        );
+        const ehPrimeiraVisita =
+          primeiraVisitaPorEmpresa.get(ag.empresa_id)?.id === ag.id;
+
+        const inscritosVisita = todasInscricoes.filter((i) => {
+          if (i.agendamento_id === ag.id) return true;
+          if (!i.agendamento_id && i.empresa_id === ag.empresa_id && ehPrimeiraVisita) {
+            return true;
+          }
+          return false;
+        });
 
         const finalizadosVisita = inscritosVisita.filter(
           (i) => Boolean(i.atendimento_concluido)
@@ -723,16 +771,14 @@
         const linkVisita =
           `${baseUrl}equipe.html?empresa=${ag.empresa_id}&visita=${ag.id}`;
 
-        const ciclo = listaCiclosAdmin.find(
-          (c) => c.id === ag.ciclo_id
-        );
+        const ciclo = listaCiclosAdmin.find((c) => c.id === ag.ciclo_id);
 
         const limiteVisitas = Number(ciclo?.limite_visitas || 3);
         const visitasFeitas = Number(ciclo?.visitas_realizadas || 0);
-        const numeroVisita = visitasFeitas + 1;
+        const numeroVisita = Number(ag.numero_visita || visitasFeitas + 1);
 
         const cicloEncerrado = ciclo?.status === "encerrado";
-        const concluido = cicloEncerrado || visitasFeitas >= limiteVisitas;
+        const concluido = cicloEncerrado || ag.status === "concluido" || visitasFeitas >= numeroVisita;
 
         const etapaLabel = ag.ciclo_id
           ? `Visita ${numeroVisita}/${limiteVisitas}`
@@ -1229,43 +1275,42 @@
       carregarDados();
     }
 
-    
-async function ativarEmpresa(id, whatsapp, nomeEmpresa, cnpj, planoTexto) {
-  if (!confirm(`Deseja aprovar a empresa ${nomeEmpresa} e registrar sua primeira visita?`)) {
-    return;
-  }
+    async function ativarEmpresa(id, whatsapp, nomeEmpresa, cnpj, planoTexto) {
+      if (!confirm(`Deseja aprovar a empresa ${nomeEmpresa} e registrar sua primeira visita?`)) {
+        return;
+      }
 
-  const { data, error } = await supabaseClient.rpc(
-    "aprovar_empresa_e_agendar_primeira_visita",
-    {
-      p_empresa_id: id
+      const { data, error } = await supabaseClient.rpc(
+        "aprovar_empresa_e_agendar_primeira_visita",
+        {
+          p_empresa_id: id
+        }
+      );
+
+      if (error) {
+        console.error("Erro ao aprovar empresa:", error);
+        alert("Erro ao aprovar empresa: " + error.message);
+        return;
+      }
+
+      if (!data || data.sucesso !== true) {
+        alert("A aprovação não foi confirmada pelo banco.");
+        return;
+      }
+
+      alert("Empresa aprovada e primeira visita agendada com sucesso!");
+
+      carregarDados();
+
+      if (confirm(`Empresa ${nomeEmpresa} ativada! Deseja enviar a confirmação no WhatsApp do responsável agora?`)) {
+        const msg = encodeURIComponent(
+          `Olá! O cadastro da *${nomeEmpresa}* (CNPJ: ${cnpj}) foi aprovado (${planoTexto}).\n\n` +
+          `A primeira visita já está agendada! Agora os funcionários podem escolher seus serviços pelo link individual da equipe.`
+        );
+
+        window.open(`https://wa.me/55${whatsapp.replace(/\D/g, "")}?text=${msg}`, "_blank");
+      }
     }
-  );
-
-  if (error) {
-    console.error("Erro ao aprovar empresa:", error);
-    alert("Erro ao aprovar empresa: " + error.message);
-    return;
-  }
-
-  if (!data || data.sucesso !== true) {
-    alert("A aprovação não foi confirmada pelo banco.");
-    return;
-  }
-
-  alert("Empresa aprovada e primeira visita agendada com sucesso!");
-
-  carregarDados();
-
-  if (confirm(`Empresa ${nomeEmpresa} ativada! Deseja enviar a confirmação no WhatsApp do responsável agora?`)) {
-    const msg = encodeURIComponent(
-      `Olá! O cadastro da *${nomeEmpresa}* (CNPJ: ${cnpj}) foi aprovado (${planoTexto}).\n\n` +
-      `A primeira visita já está agendada! Agora os funcionários podem escolher seus serviços pelo link individual da equipe.`
-    );
-
-    window.open(`https://wa.me/55${whatsapp.replace(/\D/g, "")}?text=${msg}`, "_blank");
-  }
-}
 
     async function desativarEmpresa(id) {
       await supabaseClient.from("empresas_parceiras").update({ status: "inativa" }).eq("id", id);
