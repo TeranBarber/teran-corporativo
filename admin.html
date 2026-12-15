@@ -39,43 +39,88 @@
     .acoes-empresa-mobile, .acoes-plano-mobile { display: flex; flex-direction: column; gap: 6px; }
 
     @media (max-width: 768px) {
-      .stats-grid,
-      .plan-admin-grid {
-        grid-template-columns: 1fr;
-      }
+  .stats-grid,
+  .plan-admin-grid {
+    grid-template-columns: 1fr;
+  }
 
-      body {
-        overflow-x: hidden;
-      }
+  body {
+    overflow-x: hidden;
+  }
 
-      .container,
-      main,
-      .dashboard-section {
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-      }
+  .table-box {
+    overflow-x: visible;
+    border-radius: 12px;
+  }
 
-      table {
-        width: 100%;
-        min-width: 0 !important;
-        font-size: 0.78rem;
-      }
+  table,
+  thead,
+  tbody,
+  tr,
+  th,
+  td {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    box-sizing: border-box;
+  }
 
-      th, td {
-        padding: 8px 6px;
-        overflow-wrap: anywhere;
-      }
+  thead {
+    display: none;
+  }
 
-      .foto-admin-item img {
-        height: 140px;
-      }
+  tr {
+    padding: 14px;
+    border-bottom: 6px solid #f1f5f9;
+    background: #ffffff;
+  }
 
-      button {
-        max-width: 100%;
-        white-space: normal;
-      }
-    }
+  tr:last-child {
+    border-bottom: none;
+  }
+
+  td {
+    padding: 6px 0;
+    border-bottom: 1px dashed #e2e8f0;
+    font-size: 0.86rem;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  td:last-child {
+    border-bottom: none;
+    padding-top: 10px;
+  }
+
+  td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+
+  .status-pill,
+  .plano-pill {
+    white-space: normal;
+    word-break: normal;
+    line-height: 1.35;
+  }
+
+  td button,
+  .btn-sm {
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .foto-admin-item img {
+    height: 140px;
+  }
+}
   </style>
 </head>
 <body>
