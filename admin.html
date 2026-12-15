@@ -728,10 +728,11 @@
         );
 
         const limiteVisitas = Number(ciclo?.limite_visitas || 3);
-        const numeroVisita = Number(ag.numero_visita || 1);
+        const visitasFeitas = Number(ciclo?.visitas_realizadas || 0);
+        const numeroVisita = visitasFeitas + 1;
 
         const cicloEncerrado = ciclo?.status === "encerrado";
-        const concluido = cicloEncerrado || ag.status === "concluido";
+        const concluido = cicloEncerrado || visitasFeitas >= limiteVisitas;
 
         const etapaLabel = ag.ciclo_id
           ? `Visita ${numeroVisita}/${limiteVisitas}`
