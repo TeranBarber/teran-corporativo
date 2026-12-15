@@ -508,128 +508,133 @@
     }
 
     function renderEmpresas(lista, agendamentos = []) {
-      const tbody = document.getElementById("tbody-empresas");
-      tbody.innerHTML = "";
+  const tbody = document.getElementById("tbody-empresas");
+  tbody.innerHTML = "";
 
-      document.getElementById("stat-ativas").textContent =
-        lista.filter((e) => e.status === "ativa").length;
+  document.getElementById("stat-ativas").textContent =
+    lista.filter((e) => e.status === "ativa").length;
 
-      document.getElementById("stat-pendentes").textContent =
-        lista.filter((e) => e.status === "pendente").length;
+  document.getElementById("stat-pendentes").textContent =
+    lista.filter((e) => e.status === "pendente").length;
 
-      const baseUrl = window.location.href.substring(
-        0,
-        window.location.href.lastIndexOf("/") + 1
+  const baseUrl = window.location.href.substring(
+    0,
+    window.location.href.lastIndexOf("/") + 1
+  );
+
+  lista.forEach((emp) => {
+    const cicloAtual =
+      listaCiclosAdmin.find((c) => c.id === emp.ciclo_ativo_id) ||
+      listaCiclosAdmin.find(
+        (c) => c.empresa_id === emp.id && c.status === "aberto"
       );
 
-      lista.forEach((emp) => {
-        const cicloAtual =
-          listaCiclosAdmin.find((c) => c.id === emp.ciclo_ativo_id) ||
-          listaCiclosAdmin.find(
-            (c) => c.empresa_id === emp.id && c.status === "aberto"
-          );
+    const visitasFeitas = Number(cicloAtual?.visitas_realizadas || 0);
+    const limiteVisitas = Number(cicloAtual?.limite_visitas || 3);
 
-        const visitasFeitas = Number(cicloAtual?.visitas_realizadas || 0);
-        const limiteVisitas = Number(cicloAtual?.limite_visitas || 3);
-
-        let badgePacote;
-        if (cicloAtual?.status === "encerrado") {
-          badgePacote = `<span class="status-pill status-inativa">Ciclo encerrado (${visitasFeitas}/${limiteVisitas})</span>`;
-        } else if (cicloAtual?.status === "aberto") {
-          badgePacote = `<span class="status-pill status-pendente">Em andamento (${visitasFeitas}/${limiteVisitas})</span>`;
-        } else {
-          badgePacote = `<span class="status-pill status-pendente">Sem ciclo ativo</span>`;
-        }
-
-        const inscritosEmpresa = todasInscricoes.filter(
-          (i) => i.empresa_id === emp.id
-        );
-
-        const finalizadosEmpresa = inscritosEmpresa.filter(
-          (i) => Boolean(i.atendimento_concluido)
-        ).length;
-
-        const totalInscritosValor = inscritosEmpresa.reduce(
-          (acc, i) => acc + (Number(i.valor_servico) || 0),
-          0
-        );
-
-        const totalCalculado = totalInscritosValor.toFixed(2).replace(".", ",");
-        const resumoPlanosEmp = resumirPlanosEscolhidos(inscritosEmpresa);
-
-        const flagEstreia = emp.usou_plano_estreia
-          ? `<span class="status-pill status-pendente">Usou Estreia</span>`
-          : `<span class="status-pill status-ativa">Estreia Disponível</span>`;
-
-        const primeiraVisita = agendamentos
-          .filter((a) => a.ciclo_id === cicloAtual?.id)
-          .sort((a, b) => Number(a.numero_visita) - Number(b.numero_visita))[0];
-
-        const dataPref = primeiraVisita?.data_horario
-          ? `<br><small style="color:var(--navy);">📅 Início do ciclo: ${new Date(primeiraVisita.data_horario).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</small>`
-          : "";
-
-        const linkEquipeEmp = `${baseUrl}equipe.html?empresa=${emp.id}`;
-        const nomeSeguro = (emp.nome_empresa || "").replace(/'/g, "\\'");
-        const planoSeguro = resumoPlanosEmp.replace(/'/g, "\\'");
-
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td data-label="Empresa">
-            <strong>${escaparHtml(emp.nome_empresa)}</strong><br>
-            <small style="color:var(--text-muted)">CNPJ: ${escaparHtml(emp.cnpj || "Não inf.")}</small><br>
-            <small style="color:var(--gold); font-weight:600;">📍 ${escaparHtml(emp.endereco || "Endereço não inf.")}</small>
-            ${dataPref}
-            ${montarHtmlListaInscritos(inscritosEmpresa, emp.qtd_funcionarios)}
-          </td>
-
-          <td data-label="Plano utilizado">
-            <span class="plano-pill">${escaparHtml(resumoPlanosEmp)}</span><br>
-            ${flagEstreia}
-          </td>
-
-          <td data-label="Atendimentos e total">
-            <strong>${inscritosEmpresa.length}/${emp.qtd_funcionarios} inscritos</strong><br>
-            <small style="color:var(--text-muted)">${finalizadosEmpresa} finalizado(s) via QR</small><br>
-            <strong style="color:var(--navy);">Total: R$ ${totalCalculado}</strong>
-          </td>
-
-          <td data-label="Responsável">
-            ${escaparHtml(emp.nome_responsavel || "-")}<br>
-            <small style="color:var(--text-muted)">${escaparHtml(emp.contato_whatsapp || "-")}</small>
-          </td>
-
-          <td data-label="Ciclo">
-            ${badgePacote}
-          </td>
-
-          <td data-label="Cadastro">
-            <span class="status-pill status-${emp.status}">${escaparHtml(emp.status)}</span>
-          </td>
-
-          <td data-label="Ações">
-            <div class="acoes-empresa-mobile">
-              <button type="button" class="btn-sm btn-approve"
-                onclick="ativarEmpresa('${emp.id}', '${emp.contato_whatsapp}', '${nomeSeguro}', '${emp.cnpj || ""}', '${planoSeguro}')">
-                Ativar
-              </button>
-
-              <button type="button" class="btn-sm btn-block"
-                onclick="navigator.clipboard.writeText('${linkEquipeEmp}'); this.textContent='Link Copiado!';">
-                Copiar Link Equipe
-              </button>
-
-              <button type="button" class="btn-sm btn-block"
-                onclick="desativarEmpresa('${emp.id}')">
-                Pausar
-              </button>
-            </div>
-          </td>
-        `;
-
-        tbody.appendChild(tr);
-      });
+    let badgePacote;
+    if (cicloAtual?.status === "encerrado") {
+      badgePacote = `<span class="status-pill status-inativa">Ciclo encerrado (${visitasFeitas}/${limiteVisitas})</span>`;
+    } else if (cicloAtual?.status === "aberto") {
+      badgePacote = `<span class="status-pill status-pendente">Em andamento (${visitasFeitas}/${limiteVisitas})</span>`;
+    } else {
+      badgePacote = `<span class="status-pill status-pendente">Sem ciclo ativo</span>`;
     }
+
+    const inscritosEmpresa = todasInscricoes.filter(
+      (i) => i.empresa_id === emp.id
+    );
+
+    const finalizadosEmpresa = inscritosEmpresa.filter(
+      (i) => Boolean(i.atendimento_concluido)
+    ).length;
+
+    const totalInscritosValor = inscritosEmpresa.reduce(
+      (acc, i) => acc + (Number(i.valor_servico) || 0),
+      0
+    );
+
+    const totalCalculado = totalInscritosValor.toFixed(2).replace(".", ",");
+    const resumoPlanosEmp = resumirPlanosEscolhidos(inscritosEmpresa);
+
+    const flagEstreia = emp.usou_plano_estreia
+      ? `<span class="status-pill status-pendente">Usou Estreia</span>`
+      : `<span class="status-pill status-ativa">Estreia Disponível</span>`;
+
+    const primeiraVisita = agendamentos
+      .filter((a) => a.ciclo_id === cicloAtual?.id)
+      .sort((a, b) => Number(a.numero_visita) - Number(b.numero_visita))[0];
+
+    const dataPref = primeiraVisita?.data_horario
+      ? `<br><small style="color:var(--navy);">📅 Início do ciclo: ${new Date(primeiraVisita.data_horario).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</small>`
+      : "";
+
+    const cadastroFmt = emp.created_at
+      ? new Date(emp.created_at).toLocaleDateString("pt-BR")
+      : "-";
+
+    const linkEquipeEmp = `${baseUrl}equipe.html?empresa=${emp.id}`;
+    const nomeSeguro = (emp.nome_empresa || "").replace(/'/g, "\\'");
+    const planoSeguro = resumoPlanosEmp.replace(/'/g, "\\'");
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td data-label="Empresa">
+        <strong>${escaparHtml(emp.nome_empresa)}</strong><br>
+        <small style="color:var(--text-muted)">CNPJ: ${escaparHtml(emp.cnpj || "Não inf.")}</small><br>
+        <small style="color:var(--gold); font-weight:600;">📍 ${escaparHtml(emp.endereco || "Endereço não inf.")}</small>
+        ${dataPref}
+        ${montarHtmlListaInscritos(inscritosEmpresa, emp.qtd_funcionarios)}
+      </td>
+
+      <td data-label="Plano utilizado">
+        <span class="plano-pill">${escaparHtml(resumoPlanosEmp)}</span><br>
+        ${flagEstreia}
+      </td>
+
+      <td data-label="Atendimentos e total">
+        <strong>${inscritosEmpresa.length}/${emp.qtd_funcionarios} inscritos</strong><br>
+        <small style="color:var(--text-muted)">${finalizadosEmpresa} finalizado(s) via QR</small><br>
+        <strong style="color:var(--navy);">Total: R$ ${totalCalculado}</strong>
+      </td>
+
+      <td data-label="Responsável">
+        ${escaparHtml(emp.nome_responsavel || "-")}<br>
+        <small style="color:var(--text-muted)">${escaparHtml(emp.contato_whatsapp || "-")}</small>
+      </td>
+
+      <td data-label="Ciclo">
+        ${badgePacote}
+      </td>
+
+      <td data-label="Cadastro">
+        ${escaparHtml(cadastroFmt)}<br>
+        <span class="status-pill status-${emp.status}">${escaparHtml(emp.status)}</span>
+      </td>
+
+      <td data-label="Ações">
+        <div class="acoes-empresa-mobile">
+          <button type="button" class="btn-sm btn-approve"
+            onclick="ativarEmpresa('${emp.id}', '${emp.contato_whatsapp}', '${nomeSeguro}', '${emp.cnpj || ""}', '${planoSeguro}')">
+            Ativar
+          </button>
+
+          <button type="button" class="btn-sm btn-block"
+            onclick="navigator.clipboard.writeText('${linkEquipeEmp}'); this.textContent='Link Copiado!';">
+            Copiar Link Equipe
+          </button>
+
+          <button type="button" class="btn-sm btn-block"
+            onclick="desativarEmpresa('${emp.id}')">
+            Pausar
+          </button>
+        </div>
+      </td>
+    `;
+
+    tbody.appendChild(tr);
+  });
+}
 
     function renderAgendamentos(lista) {
       const tbody = document.getElementById("tbody-agendamentos");
