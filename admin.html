@@ -792,7 +792,7 @@
                Finalizar visita ${numeroVisita} de ${limiteVisitas}
              </button>`
           : concluido
-            ? `<span class="status-pill status-ativa">Ciclo concluído</span>`
+            ? `<span class="status-pill status-ativa">${cicloEncerrado ? "Ciclo concluído" : "Visita concluída"}</span>`
             : `<span class="status-pill status-pendente">Registro antigo</span>`;
 
         const dataConclusao = ag.concluido_em
