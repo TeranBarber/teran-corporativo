@@ -778,6 +778,14 @@
         const numeroVisita = Number(ag.numero_visita || visitasFeitas + 1);
 
         const cicloEncerrado = ciclo?.status === "encerrado";
+        console.log("DEBUG VISITA:", {
+         empresa: ag.empresas_parceiras?.nome_empresa,
+         statusAgendamento: ag.status,
+         statusCiclo: ciclo?.status,
+         visitasFeitas,
+         numeroVisita,
+         concluido
+        });
         const concluido = cicloEncerrado || ag.status === "concluido";
 
         const etapaLabel = ag.ciclo_id
